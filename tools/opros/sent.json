@@ -236,7 +236,8 @@
   "slot": "kunduz",
   "date": "2026-11-24",
   "sent_at": "2026-11-24T02:57+05:00",
-  "question": "💸 Matras olishda sizni nima to'xtatib turibdi?"
+  "question": "💸 Matras olishda sizni nima to'xtatib turibdi?",
+  "reported": "2026-12-01T04:14+05:00"
  },
  {
   "message_id": 15253,
@@ -328,5 +329,12 @@
   "date": "2026-11-30",
   "sent_at": "2026-11-30T19:43+05:00",
   "question": "⏰ Siz ertalab qanday turasiz?"
+ },
+ {
+  "message_id": 15335,
+  "slot": "kunduz",
+  "date": "2026-12-01",
+  "sent_at": "2026-12-01T04:14+05:00",
+  "question": "🔧 Siz mebelchimisiz? Ishingizda eng ko'p qaysi muammo chiqadi?"
  }
 ]
