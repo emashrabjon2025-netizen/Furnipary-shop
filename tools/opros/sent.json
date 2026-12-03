@@ -276,7 +276,8 @@
   "slot": "ertalab",
   "date": "2026-11-26",
   "sent_at": "2026-11-26T18:22+05:00",
-  "question": "🛋 Uyingizda vaqtingiz eng ko'p qayerda o'tadi?"
+  "question": "🛋 Uyingizda vaqtingiz eng ko'p qayerda o'tadi?",
+  "reported": "2026-12-03T17:25+05:00"
  },
  {
   "message_id": 15287,
@@ -361,5 +362,12 @@
   "date": "2026-12-03",
   "sent_at": "2026-12-03T08:19+05:00",
   "question": "📏 Bilasizmi, ikki kishilik standart matras o'lchami qancha?"
+ },
+ {
+  "message_id": 15370,
+  "slot": "kunduz",
+  "date": "2026-12-03",
+  "sent_at": "2026-12-03T17:25+05:00",
+  "question": "👵 Ota-onangiz qanday matrasda uxlaydilar?"
  }
 ]
