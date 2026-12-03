@@ -260,14 +260,16 @@
   "slot": "ertalab",
   "date": "2026-11-25",
   "sent_at": "2026-11-25T18:44+05:00",
-  "question": "🚪 Sizningcha, oshxona shkafi eshigi qancha marta ochib-yopiladi (yiliga)?"
+  "question": "🚪 Sizningcha, oshxona shkafi eshigi qancha marta ochib-yopiladi (yiliga)?",
+  "reported": "2026-12-03T08:19+05:00"
  },
  {
   "message_id": 15269,
   "slot": "kunduz",
   "date": "2026-11-26",
   "sent_at": "2026-11-26T00:50+05:00",
-  "question": "🛋 Divaningiz qanday ahvolda?"
+  "question": "🛋 Divaningiz qanday ahvolda?",
+  "reported": "2026-12-03T08:19+05:00"
  },
  {
   "message_id": 15284,
@@ -352,5 +354,12 @@
   "date": "2026-12-02",
   "sent_at": "2026-12-02T12:45+05:00",
   "question": "📅 Yaqin 1 oyda siz uyingiz uchun nima olishni rejalashtiryapsiz?"
+ },
+ {
+  "message_id": 15363,
+  "slot": "ertalab",
+  "date": "2026-12-03",
+  "sent_at": "2026-12-03T08:19+05:00",
+  "question": "📏 Bilasizmi, ikki kishilik standart matras o'lchami qancha?"
  }
 ]
