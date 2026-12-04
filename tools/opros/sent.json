@@ -284,7 +284,8 @@
   "slot": "kunduz",
   "date": "2026-11-27",
   "sent_at": "2026-11-27T00:28+05:00",
-  "question": "🍳 Oshxonangizda joy yetishmaydimi?"
+  "question": "🍳 Oshxonangizda joy yetishmaydimi?",
+  "reported": "2026-12-04T09:53+05:00"
  },
  {
   "message_id": 15297,
@@ -369,5 +370,12 @@
   "date": "2026-12-03",
   "sent_at": "2026-12-03T17:25+05:00",
   "question": "👵 Ota-onangiz qanday matrasda uxlaydilar?"
+ },
+ {
+  "message_id": 15375,
+  "slot": "ertalab",
+  "date": "2026-12-04",
+  "sent_at": "2026-12-04T09:53+05:00",
+  "question": "🍳 Oshxonangizda sizni eng ko'p nima bezovta qiladi?"
  }
 ]
