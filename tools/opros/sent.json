@@ -292,14 +292,16 @@
   "slot": "ertalab",
   "date": "2026-11-27",
   "sent_at": "2026-11-27T18:19+05:00",
-  "question": "🔧 Siz yumshoq yopiladigan (dovodchikli) petlyani bilasizmi?"
+  "question": "🔧 Siz yumshoq yopiladigan (dovodchikli) petlyani bilasizmi?",
+  "reported": "2026-12-04T23:52+05:00"
  },
  {
   "message_id": 15301,
   "slot": "kunduz",
   "date": "2026-11-28",
   "sent_at": "2026-11-28T00:24+05:00",
-  "question": "😴 Yaxshi uxlashingizga nima xalaqit beradi?"
+  "question": "😴 Yaxshi uxlashingizga nima xalaqit beradi?",
+  "reported": "2026-12-04T23:52+05:00"
  },
  {
   "message_id": 15307,
@@ -377,5 +379,12 @@
   "date": "2026-12-04",
   "sent_at": "2026-12-04T09:53+05:00",
   "question": "🍳 Oshxonangizda sizni eng ko'p nima bezovta qiladi?"
+ },
+ {
+  "message_id": 15382,
+  "slot": "kunduz",
+  "date": "2026-12-04",
+  "sent_at": "2026-12-04T23:52+05:00",
+  "question": "💰 Sifatli matras uchun qancha sarflashga tayyorsiz?"
  }
 ]
