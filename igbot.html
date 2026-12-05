@@ -8,7 +8,7 @@
   <title>Instagram bot</title>
   <link rel="icon" href="img/logo.png" />
   <link rel="stylesheet" href="css/style.css" />
-  <link rel="stylesheet" href="css/admin.css?v=6" />
+  <link rel="stylesheet" href="css/admin.css?v=7" />
   <link rel="stylesheet" href="css/operator.css?v=12" />
   <link rel="manifest" href="/manifest-igbot.webmanifest" />
   <link rel="apple-touch-icon" href="/img/app-operator-180.png" />
@@ -44,12 +44,32 @@
     <div class="panel">
       <h2>📸 Instagram akkaunt <span id="igState" class="pill"></span></h2>
       <div id="connBox" class="small muted">Tekshirilmoqda…</div>
+      <div id="hookBox" class="ig-hook" hidden></div>
       <div class="btn-row">
-        <button type="button" class="btn btn-yellow" id="connectBtn" hidden>📸 Instagram akkauntni ulash</button>
         <button type="button" class="btn btn-line btn-sm" id="disconnectBtn" hidden>Akkauntni uzish</button>
       </div>
       <label class="switch" id="enabledBox" hidden><input type="checkbox" id="igEnabled" /> Bot yoqilgan</label>
-      <p class="muted small" id="connHelp">Tugmani bosing → Instagram (yoki Facebook) bilan kiring → akkauntingizni tanlab "Ruxsat berish"ni bosing. Shu bilan bot ulanadi.</p>
+
+      <div id="connWays" hidden>
+        <p class="small"><b>Ulash usulini tanlang:</b></p>
+        <div class="ig-ways">
+          <div class="ig-way">
+            <b>🔧 O'z Meta ilovam orqali</b>
+            <p class="muted small">Do'koningiz uchun tavsiya etiladi. Meta'da o'zingizning ilovangizni ochasiz (20–30 daqiqa, bir marta) va 3 ta kodni shu yerga qo'yasiz. <a href="#" data-goto="guide">📖 Qadam-baqadam yo'riqnoma</a></p>
+            <form id="ownAppForm" class="pform">
+              <label>App ID<input name="appId" inputmode="numeric" required placeholder="Masalan: 1234567890123456" autocomplete="off" /></label>
+              <label>App Secret<input name="appSecret" required placeholder="32 belgili kalit" autocomplete="off" /></label>
+              <label>Token (маркер доступа)<textarea name="token" rows="3" required placeholder="Meta → 2. Сгенерировать маркер → nusxa"></textarea></label>
+              <button class="btn btn-yellow" type="submit">Ulash</button>
+            </form>
+          </div>
+          <div class="ig-way">
+            <b>📸 FURNIPART ilovasi orqali</b>
+            <p class="muted small">Faqat administrator akkauntingizni Meta'da <b>tester</b> qilib qo'shgan bo'lsa ishlaydi.</p>
+            <button type="button" class="btn btn-line" id="connectBtn">📸 Instagram bilan ulash</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <nav class="tabs" id="tabs">
@@ -58,6 +78,7 @@
       <button class="tab" data-v="texts">✍️ Matnlar</button>
       <button class="tab" data-v="convos">💬 Suhbatlar</button>
       <button class="tab" data-v="log">📜 Jurnal</button>
+      <button class="tab" data-v="guide">📖 Yo'riqnoma</button>
     </nav>
 
     <!-- Lidlar -->
@@ -132,9 +153,73 @@
     <div class="pane" id="v-log" hidden>
       <div class="panel"><h2>📜 Jurnal</h2><div id="igLog" class="ig-list"></div></div>
     </div>
+    <div class="pane" id="v-guide" hidden>
+      <div class="panel ig-guide">
+        <h2>📖 Botni o'z Meta ilovangiz orqali ulash</h2>
+        <p class="muted small">Bir marta qilinadi, taxminan 20–30 daqiqa. Kompyuterda qilish qulay. Meta sahifalari rus tilida bo'lsa, tugma nomlari qavs ichida yozilgan.</p>
+
+        <h3>0. Oldindan kerak</h3>
+        <ul>
+          <li>Instagram akkauntingiz <b>professional</b> (Business yoki Creator) va <b>ochiq</b> bo'lsin: Instagram → Sozlamalar → Akkaunt turi.</li>
+          <li>Facebook akkauntingiz bo'lsin.</li>
+        </ul>
+
+        <h3>1. Meta dasturchi akkaunti</h3>
+        <ol>
+          <li><a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">developers.facebook.com/apps</a> ni oching va Facebook bilan kiring.</li>
+          <li>Birinchi marta bo'lsa — <b>Начать</b> → shartlarga rozilik → telefon raqamni SMS bilan tasdiqlang → <b>Разработчик</b> ni tanlang.</li>
+        </ol>
+
+        <h3>2. Ilova ochish</h3>
+        <ol>
+          <li><b>Создать приложение</b> (Create App) → nom yozing, masalan <i>"MeningDokonim bot"</i> → <b>Далее</b>.</li>
+          <li>Ro'yxatdan <b>Управление сообщениями и контентом в Instagram</b> ni belgilang (chapdagi filtr: <i>Бизнес-переписка</i>) → <b>Далее</b>.</li>
+          <li>Biznes-portfolio so'ralsa — yangisini oching (nomi oddiy yozuvda, masalan <i>Mebelmart</i>) → <b>Создать приложение</b>.</li>
+        </ol>
+
+        <h3>3. Instagram ulanishi</h3>
+        <ol>
+          <li>Ilova panelida: <b>Персонализируйте сценарий…</b> (yoki ✏️ → <b>Настроить</b>) → <b>API setup with Unified login</b>.</li>
+          <li><b>1. Настройте приложение</b> → <b>Создать новую конфигурацию</b> → <b>Создать из шаблона</b>.</li>
+          <li><b>URL переадресации</b> maydoniga <code>https://furnipart-shop.vercel.app/igbot</code> yozing → <b>Сохранить</b>.</li>
+          <li><b>2. Сгенерируйте маркеры доступа</b> → <b>Добавить аккаунт</b> → Instagram akkauntingizni tester qiling.</li>
+          <li>Taklifni qabul qiling: kompyuterda <a href="https://www.instagram.com/accounts/manage_access/" target="_blank" rel="noopener">instagram.com/accounts/manage_access</a> → <b>Приглашения тестировщиков</b> → <b>Принять</b>.</li>
+          <li>Meta sahifasini yangilang → akkauntingiz yonida <b>Сгенерировать маркер</b> → ruxsat bering → chiqqan uzun kodni <b>nusxa oling</b> (faqat bir marta ko'rsatiladi). Bu — <b>Token</b>.</li>
+        </ol>
+
+        <h3>4. App ID va App Secret</h3>
+        <ol>
+          <li>Chap menyu: ⚙️ <b>Настройки приложения → Основное</b>.</li>
+          <li><b>ID приложения</b> — bu <b>App ID</b> (faqat raqamlar).</li>
+          <li><b>Секрет приложения</b> → <b>Показать</b> (parol so'raladi) — bu <b>App Secret</b> (32 belgi).</li>
+        </ol>
+
+        <h3>5. Panelga qo'yish</h3>
+        <ol>
+          <li>Shu panelda yuqorida <b>🔧 O'z Meta ilovam orqali</b> formasiga App ID, App Secret va Token'ni qo'yib <b>Ulash</b> ni bosing.</li>
+          <li>Panel sizga <b>Callback URL</b> va <b>Verify token</b> beradi.</li>
+        </ol>
+
+        <h3>6. Webhook (Meta'ga panel manzilini aytish)</h3>
+        <ol>
+          <li>Meta'da <b>3. Настройте Webhooks</b> → panel bergan <b>Callback URL</b> va <b>Verify token</b>ni yozing → <b>Подтвердить и сохранить</b>.</li>
+          <li>Maydonlar ro'yxatida quyidagi uchtasini yoqing (<b>Подписаться</b>): <code>comments</code>, <code>messages</code>, <code>messaging_postbacks</code>.</li>
+          <li>2-qadamdagi akkauntingiz yonidagi <b>Подписка на Webhooks</b> tumblerini yoqing.</li>
+        </ol>
+
+        <h3>7. Botni ishga tushirish</h3>
+        <ol>
+          <li><b>🔤 Kalit so'zlar</b>: mahsulotlaringiz uchun so'zlar, Direct xabari va (xohlasangiz) rasmli karta qo'shing.</li>
+          <li><b>✍️ Matnlar</b>: raqam so'rash matniga o'z telefon raqamingizni yozing.</li>
+          <li>Yuqorida <b>Bot yoqilgan</b> ni belgilang.</li>
+          <li>Sinov: boshqa akkauntdan postingizga kalit so'z yozing → Direct'ga javob kelishi kerak. <b>📜 Jurnal</b> da har bir harakat ko'rinadi.</li>
+        </ol>
+        <p class="muted small">⚠️ Boshqa avtojavob xizmati (ChatPlace, ManyChat va h.k.) shu akkauntda yoqilgan bo'lsa, uni o'chiring — aks holda mijozga ikki marta yoziladi.<br>Tiqilib qolsangiz — administratorni ilovangizga <b>Роли в приложении → Добавить → Администратор</b> qilib qo'shing, u o'zi sozlab beradi.</p>
+      </div>
+    </div>
   </section>
 
-  <script type="module" src="js/igbot-panel.js?v=1"></script>
+  <script type="module" src="js/igbot-panel.js?v=2"></script>
   <script type="module" src="js/pwa-panel.js?v=1"></script>
 </body>
 </html>

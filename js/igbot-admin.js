@@ -287,6 +287,7 @@ function renderClients(list) {
           <b>${esc(c.name || c.email)}</b> <small class="muted">${esc(c.email || "")}</small>
           <div class="pills">
             ${c.username ? `<span class="pill ok">@${esc(c.username)} ulangan</span>` : `<span class="pill today">akkaunt ulanmagan</span>`}
+            ${c.ownApp ? `<span class="pill acc">o'z Meta ilovasi</span>` : ""}
             ${c.active === false ? `<span class="pill late">to'xtatilgan</span>` : c.enabled ? `<span class="pill ok">bot yoqilgan</span>` : `<span class="pill">bot o'chiq</span>`}
           </div>
           <div class="btn-row">

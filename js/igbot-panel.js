@@ -65,17 +65,29 @@ async function refreshConn() {
     return;
   }
   const on = !!r.connected;
-  $("#connectBtn").hidden = on;
-  $("#disconnectBtn").hidden = !on;
+  $("#connWays").hidden = on;
+  $("#disconnectBtn").hidden = !on && !r.ownApp;
   $("#enabledBox").hidden = !on;
-  $("#connHelp").hidden = on;
   box.innerHTML = on
-    ? `Ulangan: <b>@${esc(r.username)}</b> ✓<br><small>Kalit so'zlarni qo'shing, matnlarni tekshiring va "Bot yoqilgan"ni belgilang.</small>`
+    ? `Ulangan: <b>@${esc(r.username)}</b> ✓${r.ownApp ? " <small>(o'z Meta ilovangiz orqali)</small>" : ""}<br><small>Kalit so'zlarni qo'shing, matnlarni tekshiring va "Bot yoqilgan"ni belgilang.</small>`
     : r.error
-      ? `<span class="danger">Ulanish uzilgan: ${esc(r.error)}</span> — qayta ulang.`
+      ? `<span class="danger">Ulanish uzilgan: ${esc(r.error)}</span> — tokenni yangilab qayta ulang.`
       : "Hali Instagram akkaunt ulanmagan.";
-  $("#connectBtn").textContent = r.error ? "📸 Qayta ulash" : "📸 Instagram akkauntni ulash";
-  if (r.error) $("#connectBtn").hidden = false;
+  if (r.error) $("#connWays").hidden = false;
+  // O'z ilovasi: webhook uchun kerakli ma'lumotlar va obuna holati
+  const hook = $("#hookBox");
+  hook.hidden = !r.ownApp;
+  if (r.ownApp) {
+    const need = ["comments", "messages", "messaging_postbacks"];
+    const have = String(r.subscribed || "").split(/,\s*/);
+    const miss = need.filter((f) => !have.includes(f));
+    hook.innerHTML = `<b>🔗 Meta → 3. Настройте Webhooks</b>
+      <span>Callback URL: <code>${esc(r.callback)}</code> <button type="button" class="btn btn-line btn-sm" data-copy="${esc(r.callback)}">Nusxa</button></span>
+      <span>Verify token: <code>${esc(r.verifyToken)}</code> <button type="button" class="btn btn-line btn-sm" data-copy="${esc(r.verifyToken)}">Nusxa</button></span>
+      <span>Yoqilishi kerak: <code>comments</code>, <code>messages</code>, <code>messaging_postbacks</code></span>
+      ${on ? (miss.length ? `<span class="danger">Akkaunt obunasida yetishmayapti: ${miss.join(", ")} — Meta'da 2-qadamdagi "Подписка на Webhooks" ni yoqing.</span>` : `<span class="pill ok">✓ Akkaunt obunasi joyida</span>`) : ""}
+      <small class="muted">Webhook'ni sozlagach, Meta'da <b>comments</b> yonidagi "Тестировать" ni bosing — Jurnalda yozuv paydo bo'lsa, hammasi ishlayapti.</small>`;
+  }
 }
 
 async function finishConnect() {
@@ -202,8 +214,39 @@ function bind() {
   });
 
   $("#connectBtn").addEventListener("click", () => (location.href = loginUrl()));
+  $("#ownAppForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const btn = f.querySelector("button");
+    btn.disabled = true;
+    btn.textContent = "Tekshirilmoqda…";
+    const r = await api("ownApp", { appId: f.appId.value.trim(), appSecret: f.appSecret.value.trim(), token: f.token.value.trim() });
+    btn.disabled = false;
+    btn.textContent = "Ulash";
+    if (!r.ok) return toast(r.reason || "Ulanmadi", "err");
+    f.reset();
+    toast(`Ulandi: @${r.username}. Endi webhook'ni sozlang (pastdagi sariq blok)`);
+    refreshConn();
+  });
+  document.addEventListener("click", async (e) => {
+    const c = e.target.closest("[data-copy]");
+    if (c) {
+      try {
+        await navigator.clipboard.writeText(c.dataset.copy);
+        toast("Nusxalandi");
+      } catch (_) {
+        prompt("Nusxa oling:", c.dataset.copy);
+      }
+    }
+    const g = e.target.closest("[data-goto]");
+    if (g) {
+      e.preventDefault();
+      $(`#tabs .tab[data-v="${g.dataset.goto}"]`).click();
+      $("#tabs").scrollIntoView({ behavior: "smooth" });
+    }
+  });
   $("#disconnectBtn").addEventListener("click", async () => {
-    if (!confirm("Instagram akkauntni botdan uzasizmi? Bot to'xtaydi.")) return;
+    if (!confirm("Instagram akkauntni botdan uzasizmi? Bot to'xtaydi (kalit so'zlar va lidlar saqlanib qoladi).")) return;
     const r = await api("disconnect");
     if (!r.ok) return toast(r.reason || "Xato", "err");
     toast("Akkaunt uzildi");

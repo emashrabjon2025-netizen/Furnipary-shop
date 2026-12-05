@@ -616,22 +616,57 @@ async function clientAction(c, res) {
     return res.status(200).json({ ok: true, username: acc.username, subscribe: sub });
   }
 
+  // Do'konning O'Z Meta ilovasi: App ID + App Secret + token (App Review kerak emas — ilova uning o'zi uchun)
+  if (c.action === "ownApp") {
+    const appId = String(c.appId || "").trim();
+    const appSecret = String(c.appSecret || "").trim();
+    const token = String(c.token || "").trim();
+    if (!/^\d{5,25}$/.test(appId)) return res.status(400).json({ ok: false, reason: "App ID faqat raqamlardan iborat bo'ladi (Meta → Настройки приложения → Основное)" });
+    if (!/^[a-f0-9]{32}$/i.test(appSecret)) return res.status(400).json({ ok: false, reason: "App Secret 32 belgili bo'ladi (0-9, a-f)" });
+    if (token.length < 20) return res.status(400).json({ ok: false, reason: "Token juda qisqa — Meta'da \"Сгенерировать маркер\" ni bosib, to'liq nusxa oling" });
+    const map = await botMap();
+    const taken = Object.keys(map).filter((id) => map[id] !== uid);
+    let acc;
+    try {
+      acc = await whichAccount(token, "", taken);
+    } catch (e) {
+      return res.status(400).json({ ok: false, reason: "Token ishlamadi: " + e.message });
+    }
+    if (taken.includes(acc.id)) return res.status(400).json({ ok: false, reason: `@${acc.username} allaqachon boshqa botga ulangan` });
+    const now = new Date().toISOString();
+    await put("crmSettings", tokDoc, { token, savedAt: now, refreshedAt: now, username: acc.username, userId: acc.id, kind: isIgToken(token) ? "instagram" : "unified", ownApp: true }, false);
+    await put("crmSettings", docOf("igapp", uid), { appId, appSecret, savedAt: now }, false);
+    const verifyToken = me.verifyToken || "bot-" + crypto.randomBytes(6).toString("hex");
+    await put("igBots", uid, { username: acc.username, account: acc.username, connectedAt: now, ownApp: true, appId, verifyToken });
+    let sub = "ok";
+    await subscribe(acc, token).catch((e) => (sub = e.message));
+    await log("sozlama", `O'z Meta ilovasi (${appId}) orqali @${acc.username} ulandi${sub === "ok" ? "" : " · obuna xatosi: " + sub}`, uid);
+    return res.status(200).json({ ok: true, username: acc.username, subscribe: sub, callback: `${SITE}/api/ig?bot=${uid}`, verifyToken });
+  }
+
   if (c.action === "disconnect") {
     const { del } = require("./_crm");
     await del("crmSettings", tokDoc).catch(() => {});
-    await put("igBots", uid, { username: "", enabled: false });
+    await del("crmSettings", docOf("igapp", uid)).catch(() => {});
+    await put("igBots", uid, { username: "", enabled: false, ownApp: false });
     await log("sozlama", "Instagram akkaunt uzildi", uid);
     return res.status(200).json({ ok: true });
   }
 
   // status
   const t = (await getOne("crmSettings", tokDoc)) || {};
+  const own = t.ownApp ? { ownApp: true, callback: `${SITE}/api/ig?bot=${uid}`, verifyToken: me.verifyToken || "" } : {};
   if (!t.token) return res.status(200).json({ ok: true, connected: false, appId: APP_ID });
   try {
-    await graph(`${t.userId}?fields=username`, t.token);
-    return res.status(200).json({ ok: true, connected: true, username: t.username, since: t.savedAt, appId: APP_ID });
+    const path = isIgToken(t.token) ? "me/subscribed_apps" : `${t.userId}/subscribed_apps`;
+    await graph(isIgToken(t.token) ? "me?fields=user_id" : `${t.userId}?fields=username`, t.token);
+    let fields = "";
+    try {
+      fields = (((await graph(path, t.token)).data || [{}])[0]?.subscribed_fields || []).join(", ");
+    } catch (_) {}
+    return res.status(200).json({ ok: true, connected: true, username: t.username, since: t.savedAt, appId: APP_ID, subscribed: fields, ...own });
   } catch (e) {
-    return res.status(200).json({ ok: true, connected: false, error: e.message, appId: APP_ID });
+    return res.status(200).json({ ok: true, connected: false, error: e.message, appId: APP_ID, ...own });
   }
 }
 
@@ -677,6 +712,7 @@ module.exports = async (req, res) => {
   const forceBot = q.bot ? cleanBot(q.bot) : "";
   let secrets = [];
   if (process.env.IG_APP_SECRET) secrets.push(process.env.IG_APP_SECRET);
+  if (forceBot && forceBot !== "main") secrets.push(((await getOne("crmSettings", docOf("igapp", forceBot)).catch(() => null)) || {}).appSecret);
   if (forceBot) secrets.push((await settings(forceBot).catch(() => ({}))).appSecret);
   else
     secrets.push(((await getOne("crmSettings", "igbot").catch(() => null)) || {}).appSecret);
