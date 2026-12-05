@@ -26,8 +26,8 @@ const DEFAULTS = {
   account: "furnipart.uz",
   commentReplies: ["Assalom alekum direktga yozdim", "Lichkezga yozdik tekshirib koring", "Mahsulot haqida malumotlar yozdik", "Direktingizni tekshiring, malumot yubordik", "Javobni lichkaga tashladik", "Narx va malumotlarni direktga yozdik", "Salom, sizga direktda yozdik", "Lichkani ochib koring, yozib qoydik", "Qiziqishingiz uchun rahmat, direktga yozdik", "Batafsil malumot lichkada", "Direktga qarang, hammasini yozdik", "Yozdik, direktni tekshirib qoying", "Assalomu alaykum, malumotlar lichkangizda", "Sizga xabar yubordik, direktni koring", "Javobni direktga yozdim, korib qoying"],
   defaultDm: "Assalomu alaykum! Mahsulot haqida ma'lumotlarni yuboramiz.",
-  askPhone: "Ma'lumotni sizga yuborishimiz uchun raqamingizni tashlab bering",
-  askAgain: "Raqamingizni yozib yuboring, masalan 90 123 45 67",
+  askPhone: "Yana ham to'liqroq ma'lumot olish uchun +998 91 125 90 00 raqamiga qo'ng'iroq qilib, bemalol so'rashingiz mumkin. Yoki o'zingizning telefon raqamingizni shu yerga qoldiring, o'zimiz sizga qo'ng'iroq qilamiz",
+  askAgain: "To'liq ma'lumot berishimiz uchun telefon raqamingizni yozib qoldiring, masalan 90 123 45 67. Yoki o'zingiz +998 91 125 90 00 raqamiga qo'ng'iroq qilishingiz mumkin",
   thanks: "Rahmat! Raqamingizni oldik, tez orada siz bilan bog'lanamiz",
   known: "Raqamingiz bizda bor, tez orada siz bilan bog'lanamiz",
 };
@@ -116,8 +116,15 @@ async function log(kind, text, extra = {}) {
   }
 }
 
+// Eski standart matnlar bazada qolgan bo'lsa — yangilari ishlatiladi
+const OLD_TEXTS = {
+  askPhone: "Ma'lumotni sizga yuborishimiz uchun raqamingizni tashlab bering",
+  askAgain: "Raqamingizni yozib yuboring, masalan 90 123 45 67",
+};
 async function settings() {
-  return { ...DEFAULTS, ...((await getOne("crmSettings", "igbot")) || {}) };
+  const S = { ...DEFAULTS, ...((await getOne("crmSettings", "igbot")) || {}) };
+  for (const [k, v] of Object.entries(OLD_TEXTS)) if (S[k] === v) S[k] = DEFAULTS[k];
+  return S;
 }
 
 // ---------- Instagram API ----------
