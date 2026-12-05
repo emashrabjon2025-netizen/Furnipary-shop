@@ -21,7 +21,7 @@ const DEFAULTS = {
   commentReplies: ["Assalom alekum direktga yozdim", "Lichkezga yozdik tekshirib koring", "Mahsulot haqida malumotlar yozdik", "Direktingizni tekshiring, malumot yubordik", "Javobni lichkaga tashladik", "Narx va malumotlarni direktga yozdik", "Salom, sizga direktda yozdik", "Lichkani ochib koring, yozib qoydik", "Qiziqishingiz uchun rahmat, direktga yozdik", "Batafsil malumot lichkada", "Direktga qarang, hammasini yozdik", "Yozdik, direktni tekshirib qoying", "Assalomu alaykum, malumotlar lichkangizda", "Sizga xabar yubordik, direktni koring", "Javobni direktga yozdim, korib qoying"],
   defaultDm: "Assalomu alaykum! Mahsulot haqida ma'lumotlarni yuboramiz.",
   askPhone: "Yana ham to'liqroq ma'lumot olish uchun +998 91 125 90 00 raqamiga qo'ng'iroq qilib, bemalol so'rashingiz mumkin. Yoki o'zingizning telefon raqamingizni shu yerga qoldiring, o'zimiz sizga qo'ng'iroq qilamiz",
-  askAgain: "To'liq ma'lumot berishimiz uchun telefon raqamingizni yozib qoldiring, masalan 90 123 45 67. Yoki o'zingiz +998 91 125 90 00 raqamiga qo'ng'iroq qilishingiz mumkin",
+  askAgain: "Mahsulot haqida yana savollaringiz bo'lsa, bemalol shu yerga yozishingiz mumkin. Yoki pastdagi raqamga aloqaga chiqing:\n+998 91 125 90 00",
   thanks: "Rahmat! Raqamingizni oldik, tez orada siz bilan bog'lanamiz",
   known: "Raqamingiz bizda bor, tez orada siz bilan bog'lanamiz",
 };
@@ -238,7 +238,7 @@ async function start() {
     if ((cur.commentReplies || []).join("|") === OLD3) await saveS({ commentReplies: DEFAULTS.commentReplies });
     const upd = {};
     if (cur.askPhone === "Ma'lumotni sizga yuborishimiz uchun raqamingizni tashlab bering") upd.askPhone = DEFAULTS.askPhone;
-    if (cur.askAgain === "Raqamingizni yozib yuboring, masalan 90 123 45 67") upd.askAgain = DEFAULTS.askAgain;
+    if (["Raqamingizni yozib yuboring, masalan 90 123 45 67", "To'liq ma'lumot berishimiz uchun telefon raqamingizni yozib qoldiring, masalan 90 123 45 67. Yoki o'zingiz +998 91 125 90 00 raqamiga qo'ng'iroq qilishingiz mumkin"].includes(cur.askAgain)) upd.askAgain = DEFAULTS.askAgain;
     if (Object.keys(upd).length) await saveS(upd);
   } catch (e) {
     console.error(e);
