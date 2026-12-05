@@ -108,9 +108,40 @@ service cloud.firestore {
       allow read: if request.auth != null && request.auth.uid == uid;
     }
 
-    // 🤖 Instagram bot — faqat admin (server admin akkaunti orqali yozadi)
-    match /igRules/{id} { allow read, write: if isAdmin(); }
-    match /igConvos/{id} { allow read, write: if isAdmin(); }
+    // 🤖 Instagram bot. Server admin akkaunti orqali yozadi.
+    // /igbot paneli egasi (igBots/<uid>) — faqat o'z botining qoidalari, suhbatlari, lidlari va jurnalini ko'radi
+    function isBotOwner() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/igBots/$(request.auth.uid))
+        && get(/databases/$(database)/documents/igBots/$(request.auth.uid)).data.get('active', true) == true;
+    }
+    match /igBots/{uid} {
+      allow read, write: if isAdmin();
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow update: if isBotOwner() && request.auth.uid == uid
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['active', 'username', 'email', 'name', 'connectedAt']);
+    }
+    match /igRules/{id} {
+      allow read, write: if isAdmin();
+      allow read, delete: if isBotOwner() && resource.data.bot == request.auth.uid;
+      allow create: if isBotOwner() && request.resource.data.bot == request.auth.uid;
+      allow update: if isBotOwner() && resource.data.bot == request.auth.uid && request.resource.data.bot == request.auth.uid;
+    }
+    match /igConvos/{id} {
+      allow read, write: if isAdmin();
+      allow read: if isBotOwner() && resource.data.bot == request.auth.uid;
+    }
+    match /igLeads/{id} {
+      allow read, write: if isAdmin();
+      allow read, delete: if isBotOwner() && resource.data.bot == request.auth.uid;
+      allow update: if isBotOwner() && resource.data.bot == request.auth.uid
+        && request.resource.data.bot == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'note', 'updatedAt']);
+    }
+    match /igBotLogs/{uid} {
+      allow read, write: if isAdmin();
+      allow read: if isBotOwner() && request.auth.uid == uid;
+    }
     match /igLog/{id} { allow read, write: if isAdmin(); }
     match /igSeen/{id} { allow read, write: if isAdmin(); }
 

@@ -1,6 +1,7 @@
 // Admin: 🤖 Instagram bot (izoh → Direct → raqam → CRM). Server qismi: api/ig.js
 import { ADMIN_UIDS } from "./config.js";
 import { toast, compressImage } from "./util.js";
+import { firebaseConfig } from "./config.js";
 import { db, auth, collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp, onAuthStateChanged } from "./firebase.js";
 import { limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -268,6 +269,81 @@ function bind() {
   });
 }
 
+// ---------- 👥 Bot panellari (boshqa akkauntlar) ----------
+const CLIENT_DEFAULTS = {
+  ...DEFAULTS,
+  account: "",
+  askPhone: "Yana ham to'liqroq ma'lumot olish uchun telefon raqamingizni shu yerga qoldiring, o'zimiz sizga qo'ng'iroq qilamiz",
+  askAgain: "Mahsulot haqida yana savollaringiz bo'lsa, bemalol shu yerga yozishingiz mumkin yoki telefon raqamingizni qoldiring",
+};
+let clients = [];
+function renderClients(list) {
+  clients = list.sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
+  $("#igClientCount").textContent = clients.length ? `(${clients.length})` : "";
+  $("#igClients").innerHTML = clients.length
+    ? clients
+        .map(
+          (c) => `<div class="ig-row"><div>
+          <b>${esc(c.name || c.email)}</b> <small class="muted">${esc(c.email || "")}</small>
+          <div class="pills">
+            ${c.username ? `<span class="pill ok">@${esc(c.username)} ulangan</span>` : `<span class="pill today">akkaunt ulanmagan</span>`}
+            ${c.active === false ? `<span class="pill late">to'xtatilgan</span>` : c.enabled ? `<span class="pill ok">bot yoqilgan</span>` : `<span class="pill">bot o'chiq</span>`}
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-line btn-sm" data-cl-copy="${c.id}">🔗 Havola va login</button>
+            <button type="button" class="btn btn-line btn-sm" data-cl-toggle="${c.id}">${c.active === false ? "▶️ Qayta yoqish" : "⏸ To'xtatish"}</button>
+            <button type="button" class="btn btn-red btn-sm" data-cl-del="${c.id}">O'chirish</button>
+          </div></div></div>`
+        )
+        .join("")
+    : `<p class="muted small">Hali alohida panel ochilmagan.</p>`;
+}
+
+function bindClients() {
+  $("#igClientForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const btn = f.querySelector("button");
+    btn.disabled = true;
+    try {
+      const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${firebaseConfig.apiKey}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: f.email.value.trim(), password: f.password.value, returnSecureToken: false }),
+      });
+      const j = await r.json();
+      if (!j.localId) throw new Error(j.error && j.error.message === "EMAIL_EXISTS" ? "Bu email band — boshqa email yozing" : (j.error && j.error.message) || "Foydalanuvchi ochilmadi");
+      await setDoc(doc(db, "igBots", j.localId), { ...CLIENT_DEFAULTS, name: f.name.value.trim(), email: f.email.value.trim(), active: true, enabled: false, createdAt: serverTimestamp() });
+      alert(`Bot paneli ochildi.\n\nKirish: furnipart-shop.vercel.app/igbot\nEmail: ${f.email.value.trim()}\nParol: ${f.password.value}\n\nShu ma'lumotni akkaunt egasiga yuboring.`);
+      f.reset();
+    } catch (err) {
+      toast(err.message, "err");
+    }
+    btn.disabled = false;
+  });
+  $("#igClients").addEventListener("click", async (e) => {
+    const t = e.target;
+    const c = clients.find((x) => x.id === (t.dataset.clCopy || t.dataset.clToggle || t.dataset.clDel));
+    if (!c) return;
+    if (t.dataset.clCopy) {
+      const txt = `Instagram bot paneli\nKirish: https://furnipart-shop.vercel.app/igbot\nEmail: ${c.email}\nParol: (sizga berilgan parol)`;
+      try {
+        await navigator.clipboard.writeText(txt);
+        toast("Havola va login nusxalandi");
+      } catch (_) {
+        alert(txt);
+      }
+    }
+    if (t.dataset.clToggle) await setDoc(doc(db, "igBots", c.id), { active: c.active === false }, { merge: true });
+    if (t.dataset.clDel && confirm(`"${c.name}" panelini o'chirasizmi? Uning boti to'xtaydi, kalit so'zlari o'chadi.`)) {
+      await setDoc(doc(db, "igBots", c.id), { active: false, enabled: false }, { merge: true });
+      await deleteDoc(doc(db, "crmSettings", "igtoken_" + c.id)).catch(() => {}); // Instagram tokeni ham o'chadi
+      await deleteDoc(doc(db, "igBots", c.id));
+      toast("Panel o'chirildi (login endi ishlamaydi)");
+    }
+  });
+}
+
 const fail = (sel) => (err) => {
   console.error(err);
   $(sel).innerHTML = `<p class="danger small">O'qib bo'lmadi. Firebase → Firestore → Rules bo'limiga yangi <code>firestore.rules</code> faylini qo'yib, "Publish" bosing.</p>`;
@@ -298,12 +374,13 @@ async function start() {
     onSnapshot(
       query(collection(db, "igRules"), orderBy("createdAt", "asc")),
       (snap) => {
-        rules = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        rules = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((r) => !r.bot || r.bot === "main"); // boshqa panellarniki emas
         renderRules();
       },
       fail("#igRules")
     ),
-    onSnapshot(query(collection(db, "igConvos"), orderBy("lastAt", "desc"), limit(30)), (snap) => renderConvos(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), fail("#igConvos")),
+    onSnapshot(query(collection(db, "igConvos"), orderBy("lastAt", "desc"), limit(150)), (snap) => renderConvos(snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => !c.bot || c.bot === "main").slice(0, 30)), fail("#igConvos")),
+    onSnapshot(collection(db, "igBots"), (snap) => renderClients(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), fail("#igClients")),
     onSnapshot(query(collection(db, "igLog"), orderBy("at", "desc"), limit(40)), (snap) => renderLog(snap.docs.map((d) => d.data())), fail("#igLog")),
   ];
 }
@@ -313,6 +390,7 @@ onAuthStateChanged(auth, (user) => {
   if (user && ADMIN_UIDS.includes(user.uid)) {
     if (!bound) {
       bind();
+      bindClients();
       bound = true;
     }
     start();

@@ -5,13 +5,18 @@
 //
 //  Meta webhook manzili:  https://furnipart-shop.vercel.app/api/ig
 //  Sozlamalar, token, kalit so'zlar — admin panel → "🤖 Instagram bot" bo'limi
-//  (Firestore: crmSettings/igbot, crmSettings/igtoken, igRules, igConvos, igLog, igSeen)
+//  Har bir Instagram akkaunt — ALOHIDA bot:
+//   • "main" — FURNIPART'ning o'z boti (@furnipart.uz), admin panelda; lidlar CRM'ga tushadi.
+//   • Mijoz botlari — /igbot paneli (login-parol). Bot id = Firebase UID. Sozlamalar igBots/<uid>,
+//     token crmSettings/igtoken_<uid> (faqat server ko'radi), lidlar igLeads (faqat o'sha panelda),
+//     jurnal igBotLogs/<uid>; igRules/igConvos ichida bot: "<uid>".
+//  Webhook: /api/ig — xabar qaysi akkauntga kelganiga qarab kerakli bot topiladi.
 //
 //  Ixtiyoriy Vercel o'zgaruvchilari (panelda yozilgani bo'lmasa ishlatiladi):
 //    IG_ACCESS_TOKEN, IG_VERIFY_TOKEN, IG_APP_SECRET
 
 const crypto = require("crypto");
-const { addLead, getOne, put, patch, create, list, today, esc, tg, clip, fs } = require("./_crm");
+const { addLead, getOne, put, patch, create, list, findBy, today, esc, tg, clip, fs } = require("./_crm");
 
 const API_KEY = "AIzaSyDrbB7ppT6vSccAl1CLMdVhcmzg7Tyj1zU";
 const ADMIN_UID = "B3O0Gn3vA3al6kmBZw5porxAEXC3";
@@ -32,16 +37,28 @@ const DEFAULTS = {
   known: "Raqamingiz bizda bor, tez orada siz bilan bog'lanamiz",
 };
 
+// Mijoz botlari uchun standart matnlar (FURNIPART raqamisiz — har kim o'zinikini yozadi)
+const CLIENT_DEFAULTS = {
+  ...DEFAULTS,
+  account: "",
+  askPhone: "Yana ham to'liqroq ma'lumot olish uchun telefon raqamingizni shu yerga qoldiring, o'zimiz sizga qo'ng'iroq qilamiz",
+  askAgain: "Mahsulot haqida yana savollaringiz bo'lsa, bemalol shu yerga yozishingiz mumkin yoki telefon raqamingizni qoldiring",
+};
+
+// Meta ilovasi (FURNIPARTavtobot) — "Unified login" konfiguratsiyasi
+const APP_ID = process.env.IG_APP_ID || "3449082571930208";
+const PANEL_URL = "https://furnipart-shop.vercel.app/igbot";
+
 // ---------- yordamchilar ----------
 const norm = (s) => String(s || "").toLowerCase().replace(/[ʻʼ'`’‘"]/g, "").replace(/\s+/g, " ").trim();
 // Izoh ostidagi javoblar: "koloda" usuli — ro'yxatdagi har bir variant bir marta ishlatilmaguncha
 // takrorlanmaydi, yangi aylanish oldingi oxirgi javob bilan boshlanmaydi (Instagram spam deb bilmasin)
-async function pickReply(list) {
+async function pickReply(list, bot) {
   list = (list || []).map((x) => String(x).trim()).filter(Boolean);
   if (!list.length) return "";
   if (list.length === 1) return list[0];
   const sig = sha(list.join("\n"));
-  const st = (await getOne("crmSettings", "igrot").catch(() => null)) || {};
+  const st = (await getOne("crmSettings", docOf("igrot", bot)).catch(() => null)) || {};
   let deck = st.sig === sig && Array.isArray(st.deck) ? st.deck.filter((i) => i < list.length) : [];
   if (!deck.length) {
     deck = list.map((_, i) => i);
@@ -52,10 +69,16 @@ async function pickReply(list) {
     if (deck[0] === st.last) deck.push(deck.shift());
   }
   const i = deck.shift();
-  await put("crmSettings", "igrot", { sig, deck, last: i }, false).catch(() => {});
+  await put("crmSettings", docOf("igrot", bot), { sig, deck, last: i }, false).catch(() => {});
   return list[i];
 }
 const sha = (s) => crypto.createHash("sha1").update(String(s)).digest("hex");
+
+// ---------- bot nomlari ----------
+const cleanBot = (b) => (/^[A-Za-z0-9_-]{1,64}$/.test(String(b || "")) ? String(b) : "main");
+const docOf = (base, bot) => (bot === "main" ? base : `${base}_${bot}`);
+const convoKey = (bot, sid) => (bot === "main" ? String(sid) : `${bot}_${sid}`);
+const ruleBot = (r) => r.bot || "main";
 
 // Imzoni tekshirish uchun asl (o'zgarmagan) so'rov matni kerak.
 // Oqim allaqachon o'qilgan bo'lsa — Vercel tayyorlagan req.body ishlatiladi (bunda imzo tekshirilmaydi).
@@ -108,9 +131,16 @@ function matchRule(text, rules) {
   return best;
 }
 
-async function log(kind, text, extra = {}) {
+async function log(kind, text, bot = "main") {
   try {
-    await create("igLog", { kind, text: clip(text, 500), at: Date.now(), day: today(), ...extra });
+    const item = { kind, text: clip(text, 500), at: Date.now() };
+    if (bot !== "main") {
+      // Mijoz botlari: oxirgi 80 ta yozuv bitta hujjatda (panel egasi o'qiy oladi)
+      const cur = (await getOne("igBotLogs", bot)) || {};
+      await put("igBotLogs", bot, { bot, items: [item, ...(cur.items || [])].slice(0, 80) }, false);
+      return;
+    }
+    await create("igLog", { ...item, day: today(), bot });
   } catch (e) {
     console.error("igLog", e.message);
   }
@@ -121,8 +151,14 @@ const OLD_TEXTS = {
   askPhone: "Ma'lumotni sizga yuborishimiz uchun raqamingizni tashlab bering",
   askAgain: ["Raqamingizni yozib yuboring, masalan 90 123 45 67", "To'liq ma'lumot berishimiz uchun telefon raqamingizni yozib qoldiring, masalan 90 123 45 67. Yoki o'zingiz +998 91 125 90 00 raqamiga qo'ng'iroq qilishingiz mumkin"],
 };
-async function settings() {
-  const S = { ...DEFAULTS, ...((await getOne("crmSettings", "igbot")) || {}) };
+async function settings(bot = "main") {
+  const main = (await getOne("crmSettings", "igbot")) || {};
+  const own = bot === "main" ? main : (await getOne("igBots", bot)) || {};
+  const S = { ...(bot === "main" ? DEFAULTS : CLIENT_DEFAULTS), ...own, bot };
+  if (bot !== "main" && own.active === false) S.enabled = false; // admin to'xtatgan
+  // Bir xil Meta ilovasi bo'lsa — App Secret / Verify token asosiy botdan olinadi
+  if (!S.appSecret && main.appSecret) S.appSecret = main.appSecret;
+  if (!S.verifyToken && main.verifyToken) S.verifyToken = main.verifyToken;
   for (const [k, v] of Object.entries(OLD_TEXTS)) if ([].concat(v).includes(S[k])) S[k] = DEFAULTS[k];
   return S;
 }
@@ -140,38 +176,44 @@ async function graph(path, token, { method = "GET", json } = {}) {
 }
 
 // Uzoq muddatli token 60 kun yashaydi — har 7 kunda o'zi yangilanadi
-async function refreshToken(token) {
+async function refreshToken(token, bot = "main") {
   const r = await fetch(`https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(token)}`);
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.access_token) throw new Error((j.error && j.error.message) || `HTTP ${r.status}`);
   const now = new Date().toISOString();
-  await put("crmSettings", "igtoken", { token: j.access_token, refreshedAt: now, expiresAt: new Date(Date.now() + (Number(j.expires_in) || 5184000) * 1000).toISOString() });
+  await put("crmSettings", docOf("igtoken", bot), { token: j.access_token, refreshedAt: now, expiresAt: new Date(Date.now() + (Number(j.expires_in) || 5184000) * 1000).toISOString() });
   return j.access_token;
 }
 
-async function getToken() {
-  const t = (await getOne("crmSettings", "igtoken")) || {};
-  if (!t.token) return process.env.IG_ACCESS_TOKEN || "";
+async function getToken(bot = "main") {
+  const t = (await getOne("crmSettings", docOf("igtoken", bot))) || {};
+  if (!t.token) return bot === "main" ? process.env.IG_ACCESS_TOKEN || "" : "";
   const age = Date.now() - Date.parse(t.refreshedAt || t.savedAt || 0);
   if (isIgToken(t.token) && age > 7 * 864e5) {
     try {
-      return await refreshToken(t.token);
+      return await refreshToken(t.token, bot);
     } catch (e) {
-      await log("xato", "Tokenni yangilab bo'lmadi: " + e.message);
+      await log("xato", "Tokenni yangilab bo'lmadi: " + e.message, bot);
     }
   }
   return t.token;
 }
 
 // Token qaysi Instagram akkauntga tegishli: { id, username }
-async function whichAccount(token) {
+// want — kerakli akkaunt (username yoki id); taken — boshqa botlar band qilgan akkaunt ID'lari
+async function whichAccount(token, want = "", taken = []) {
   if (isIgToken(token)) {
     const me = await graph("me?fields=user_id,username", token);
     return { id: String(me.user_id || me.id || ""), username: me.username || "" };
   }
   const j = await graph("me/assigned_instagram_accounts?fields=id,username", token);
-  const a = (j.data || [])[0];
-  if (!a) throw new Error("tokenga Instagram akkaunt biriktirilmagan (Meta'da Add account → Generate token)");
+  const all = j.data || [];
+  if (!all.length) throw new Error("tokenga Instagram akkaunt biriktirilmagan (Meta'da Add account → Generate token)");
+  const w = String(want || "").replace(/^@/, "").toLowerCase();
+  const a =
+    (w && all.find((x) => String(x.id) === w || String(x.username || "").toLowerCase() === w)) ||
+    all.find((x) => !taken.includes(String(x.id))) ||
+    all[0];
   let username = a.username || "";
   if (!username) username = (await graph(`${a.id}?fields=username`, token).catch(() => ({}))).username || "";
   return { id: String(a.id), username };
@@ -213,7 +255,7 @@ async function username(uid, token) {
 }
 
 // Bir hodisani ikki marta bajarmaslik uchun (Meta ba'zan qayta yuboradi)
-async function seen(key) {
+async function seen(key) { // key ichida bot nomi bor
   const id = sha(key);
   if (await getOne("igSeen", id)) return true;
   await put("igSeen", id, { at: Date.now() });
@@ -222,18 +264,20 @@ async function seen(key) {
 
 // ---------- izoh ----------
 async function onComment(igId, v, S, token, rules) {
+  const bot = S.bot;
   const cid = v.id;
   const from = v.from || {};
   const text = v.text || "";
   if (!cid || !from.id || String(from.id) === igId) return; // o'zimizning javoblarimiz
-  if (await seen("c" + cid)) return;
+  if (await seen(bot + ":c" + cid)) return;
   const rule = matchRule(text, rules) || (S.replyAll ? { id: "", product: "", dm: S.defaultDm } : null);
-  if (!rule) return log("komment", `@${from.username || "?"}: "${text}" — kalit so'z topilmadi, javob berilmadi`);
+  if (!rule) return log("komment", `@${from.username || "?"}: "${text}" — kalit so'z topilmadi, javob berilmadi`, bot);
 
-  const convo = (await getOne("igConvos", String(from.id))) || {};
+  const ck = convoKey(bot, from.id);
+  const convo = (await getOne("igConvos", ck)) || {};
   const errs = [];
 
-  const pub = await pickReply(S.commentReplies);
+  const pub = await pickReply(S.commentReplies, bot);
   if (pub) await replyComment(cid, pub, token).catch((e) => errs.push("izohga javob: " + e.message));
 
   let dm = rule.dm || S.defaultDm;
@@ -260,7 +304,8 @@ async function onComment(igId, v, S, token, rules) {
     });
   }
 
-  await put("igConvos", String(from.id), {
+  await put("igConvos", ck, {
+    bot,
     username: from.username || convo.username || "",
     product: rule.product || convo.product || "",
     ruleId: rule.id || "",
@@ -271,51 +316,64 @@ async function onComment(igId, v, S, token, rules) {
     via: "komment",
   });
   if (rule.id) await patch("igRules", rule.id, { hits: fs.increment(1) }).catch(() => {});
-  await log(errs.length ? "xato" : "komment", `@${from.username || "?"}: "${text}" → ${rule.product || "umumiy"}${sent ? (viaCard ? ", rasmli karta yuborildi" : ", Direct yuborildi") : ""}${errs.length ? " · " + errs.join(" · ") : ""}`);
+  await log(errs.length ? "xato" : "komment", `@${from.username || "?"}: "${text}" → ${rule.product || "umumiy"}${sent ? (viaCard ? ", rasmli karta yuborildi" : ", Direct yuborildi") : ""}${errs.length ? " · " + errs.join(" · ") : ""}`, bot);
 }
 
 // ---------- Direct ----------
 // Karta tugmasi bosildi yoki mijoz kartadan keyin yozdi — to'liq matn + raqam so'rash
 async function sendDetails(igId, sid, convo, rule, S, token, why) {
+  const bot = S.bot;
   const ask = !convo.phone && convo.askedOn !== today();
   const text = (rule.dm || S.defaultDm) + (convo.phone ? "\n\n" + S.known : ask ? "\n\n" + S.askPhone : "");
-  await sendDm(igId, sid, text, token).catch((e) => log("xato", "Batafsil xabar: " + e.message));
-  await put("igConvos", sid, {
+  await sendDm(igId, sid, text, token).catch((e) => log("xato", "Batafsil xabar: " + e.message, bot));
+  await put("igConvos", convoKey(bot, sid), {
+    bot,
     step: convo.phone ? "done" : "ask_phone",
     ...(ask ? { askedOn: today(), asks: (Number(convo.asks) || 0) + 1 } : {}),
     lastAt: Date.now(),
   });
-  return log("direct", `@${convo.username || sid}: ${why} → ${rule.product || "umumiy"} ma'lumoti yuborildi`);
+  return log("direct", `@${convo.username || sid}: ${why} → ${rule.product || "umumiy"} ma'lumoti yuborildi`, bot);
 }
 
 async function onMessage(igId, m, S, token, rules) {
+  const bot = S.bot;
   const sid = String((m.sender && m.sender.id) || "");
   const msg = m.message || {};
   const pb = m.postback;
   if (!sid || sid === igId || msg.is_echo || msg.is_deleted) return;
 
   if (pb) {
-    if (pb.mid && (await seen("p" + pb.mid))) return;
+    if (pb.mid && (await seen(bot + ":p" + pb.mid))) return;
     const id = String(pb.payload || "").replace(/^INFO:/, "");
-    const convo = (await getOne("igConvos", sid)) || {};
+    const convo = (await getOne("igConvos", convoKey(bot, sid))) || {};
     const rule = rules.find((r) => r.id === id) || rules.find((r) => r.id === convo.ruleId);
     if (!rule) return;
     if (!convo.username) convo.username = await username(sid, token);
-    await put("igConvos", sid, { username: convo.username || "", product: rule.product || convo.product || "", ruleId: rule.id });
+    await put("igConvos", convoKey(bot, sid), { bot, username: convo.username || "", product: rule.product || convo.product || "", ruleId: rule.id });
     return sendDetails(igId, sid, convo, rule, S, token, `"${pb.title || "Batafsil"}" tugmasini bosdi`);
   }
 
   const text = msg.text || "";
   if (!text) return;
-  if (msg.mid && (await seen("m" + msg.mid))) return;
+  if (msg.mid && (await seen(bot + ":m" + msg.mid))) return;
 
-  const convo = await getOne("igConvos", sid);
+  const ck = convoKey(bot, sid);
+  const convo = await getOne("igConvos", ck);
   const phone = findPhone(text);
 
   if (phone) {
     if (convo && convo.phone === phone) return;
     const uname = (convo && convo.username) || (await username(sid, token));
     const product = (convo && convo.product) || (matchRule(text, rules) || {}).product || "";
+    if (bot !== "main") {
+      // Mijoz boti: lid faqat o'sha panelda (FURNIPART CRM'iga tushmaydi)
+      const old = (await findBy("igLeads", "phone", phone).catch(() => [])).find((l) => l.bot === bot);
+      if (old) await patch("igLeads", old.id, { status: "Yangi", note: clip(`${old.note || ""} · ${today()}: qayta murojaat`, 500) });
+      else await create("igLeads", { bot, phone, username: uname, product, note: clip(convo && convo.lastText ? convo.lastText : text, 300), status: "Yangi", day: today(), at: Date.now() });
+      await sendDm(igId, sid, S.thanks, token).catch((e) => log("xato", "Rahmat xabari: " + e.message, bot));
+      await put("igConvos", ck, { bot, username: uname, phone, step: "done", lastText: clip(text, 300), lastAt: Date.now() });
+      return log("lid", `${uname ? "@" + uname : sid}: ${phone}${product ? " · " + product : ""}${old ? " (qayta)" : ""}`, bot);
+    }
     const r = await addLead({
       name: uname ? "@" + uname : "",
       phone,
@@ -325,25 +383,25 @@ async function onMessage(igId, m, S, token, rules) {
       account: S.account,
       note: `Instagram bot${convo && convo.lastText ? ": " + clip(convo.lastText, 150) : ""}`,
     });
-    await sendDm(igId, sid, S.thanks, token).catch((e) => log("xato", "Rahmat xabari: " + e.message));
-    await put("igConvos", sid, { username: uname, phone, step: "done", leadId: r.id || "", lastText: clip(text, 300), lastAt: Date.now() });
-    await tg(`🤖 <b>Instagram bot</b> raqam oldi: ${esc(uname ? "@" + uname : "mijoz")} ${esc(phone)}${product ? "\n🛏 " + esc(product) : ""}${r.repeat ? "\n🔁 qayta murojaat" : ""}${r.operator ? "\n👤 " + esc(r.operator) : ""}`).catch(() => {});
-    return log("lid", `${uname ? "@" + uname : sid}: ${phone}${product ? " · " + product : ""} → CRM${r.operator ? " (" + r.operator + ")" : ""}`);
+    await sendDm(igId, sid, S.thanks, token).catch((e) => log("xato", "Rahmat xabari: " + e.message, bot));
+    await put("igConvos", ck, { bot, username: uname, phone, step: "done", leadId: r.id || "", lastText: clip(text, 300), lastAt: Date.now() });
+    await tg(`🤖 <b>@${esc(S.account)} bot</b> raqam oldi: ${esc(uname ? "@" + uname : "mijoz")} ${esc(phone)}${product ? "\n🛏 " + esc(product) : ""}${r.repeat ? "\n🔁 qayta murojaat" : ""}${r.operator ? "\n👤 " + esc(r.operator) : ""}`).catch(() => {});
+    return log("lid", `${uname ? "@" + uname : sid}: ${phone}${product ? " · " + product : ""} → CRM${r.operator ? " (" + r.operator + ")" : ""}`, bot);
   }
 
   // Karta yuborilgan, mijoz tugmani bosmay yozdi — to'liq ma'lumotni yuboramiz
   if (convo && convo.step === "card") {
     const rule = rules.find((r) => r.id === convo.ruleId);
-    await put("igConvos", sid, { lastText: clip(text, 300) });
+    await put("igConvos", ck, { lastText: clip(text, 300) });
     if (rule) return sendDetails(igId, sid, convo, rule, S, token, `"${text}" deb yozdi`);
   }
 
   // Raqam kutilyapti, lekin kelmadi — kuniga ko'pi bilan 1 marta, jami 2 martagacha qayta so'raymiz
   if (convo && convo.step === "ask_phone") {
     const can = convo.askedOn !== today() && (Number(convo.asks) || 0) < 2;
-    if (can) await sendDm(igId, sid, S.askAgain, token).catch((e) => log("xato", "Qayta so'rash: " + e.message));
-    await put("igConvos", sid, { lastText: clip(text, 300), lastAt: Date.now(), ...(can ? { askedOn: today(), asks: (Number(convo.asks) || 0) + 1 } : {}) });
-    return log("direct", `@${convo.username || sid}: "${text}"${can ? " → raqam qayta so'raldi" : " → operator javob beradi"}`);
+    if (can) await sendDm(igId, sid, S.askAgain, token).catch((e) => log("xato", "Qayta so'rash: " + e.message, bot));
+    await put("igConvos", ck, { lastText: clip(text, 300), lastAt: Date.now(), ...(can ? { askedOn: today(), asks: (Number(convo.asks) || 0) + 1 } : {}) });
+    return log("direct", `@${convo.username || sid}: "${text}"${can ? " → raqam qayta so'raldi" : " → operator javob beradi"}`, bot);
   }
 
   // To'g'ridan-to'g'ri Direct'ga kalit so'z yozdi
@@ -351,10 +409,11 @@ async function onMessage(igId, m, S, token, rules) {
   if (rule && !(convo && convo.phone)) {
     const ask = !(convo && convo.askedOn === today());
     const dm = (rule.dm || S.defaultDm) + (ask ? "\n\n" + S.askPhone : "");
-    if (rule.img && rule.id) await sendMsg(igId, { id: sid }, card(rule, false), token).catch((e) => log("xato", "Rasmli karta: " + e.message));
-    await sendDm(igId, sid, dm, token).catch((e) => log("xato", "Direct: " + e.message));
+    if (rule.img && rule.id) await sendMsg(igId, { id: sid }, card(rule, false), token).catch((e) => log("xato", "Rasmli karta: " + e.message, bot));
+    await sendDm(igId, sid, dm, token).catch((e) => log("xato", "Direct: " + e.message, bot));
     const uname = (convo && convo.username) || (await username(sid, token));
-    await put("igConvos", sid, {
+    await put("igConvos", ck, {
+      bot,
       username: uname,
       product: rule.product || "",
       ruleId: rule.id || "",
@@ -365,31 +424,59 @@ async function onMessage(igId, m, S, token, rules) {
       via: "direct",
     });
     if (rule.id) await patch("igRules", rule.id, { hits: fs.increment(1) }).catch(() => {});
-    return log("direct", `@${uname || sid}: "${text}" → ${rule.product || "umumiy"}`);
+    return log("direct", `@${uname || sid}: "${text}" → ${rule.product || "umumiy"}`, bot);
   }
-  if (convo) await put("igConvos", sid, { lastText: clip(text, 300), lastAt: Date.now() });
+  if (convo) await put("igConvos", ck, { lastText: clip(text, 300), lastAt: Date.now() });
 }
 
-async function handle(b) {
-  const S = await settings();
-  const events = [];
+// Qaysi akkaunt qaysi botga tegishli: { igId: botId }
+async function botMap() {
+  const map = {};
+  for (const d of await list("crmSettings")) {
+    if (d.id === "igtoken" || String(d.id).startsWith("igtoken_")) {
+      const bot = d.id === "igtoken" ? "main" : d.id.slice(8);
+      if (d.userId) map[String(d.userId)] = bot;
+    }
+  }
+  return map;
+}
+
+async function handle(b, forceBot) {
+  const byAcc = {};
   for (const entry of b.entry || []) {
     const igId = String(entry.id || "");
-    for (const c of entry.changes || []) if (c.field === "comments" || c.field === "live_comments") events.push(["c", igId, c.value || {}]);
-    for (const m of entry.messaging || []) events.push(["m", igId, m]);
+    const ev = (byAcc[igId] = byAcc[igId] || []);
+    for (const c of entry.changes || []) if (c.field === "comments" || c.field === "live_comments") ev.push(["c", c.value || {}]);
+    for (const m of entry.messaging || []) ev.push(["m", m]);
   }
-  if (!events.length) return;
-  if (!S.enabled) return log("o'chiq", `Bot o'chiq — ${events.length} ta hodisa e'tiborsiz qoldirildi`);
-  const token = await getToken();
-  if (!token) return log("xato", "Instagram token yo'q — panelda tokenni saqlang");
-  const rules = (await list("igRules")).filter((r) => r.active !== false);
-  for (const [t, igId, v] of events) {
-    try {
-      if (t === "c") await onComment(igId, v, S, token, rules);
-      else await onMessage(igId, v, S, token, rules);
-    } catch (e) {
-      console.error(e);
-      await log("xato", e.message);
+  const accs = Object.keys(byAcc).filter((k) => byAcc[k].length);
+  if (!accs.length) return;
+  const map = forceBot ? {} : await botMap();
+  let allRules = null;
+  for (const igId of accs) {
+    const events = byAcc[igId];
+    // ?bot= berilgan bo'lsa — o'sha bot; aks holda akkaunt ID bo'yicha; topilmasa — asosiy bot
+    const bot = forceBot || map[igId] || "main";
+    const S = await settings(bot);
+    if (!S.enabled) {
+      await log("o'chiq", `Bot o'chiq — ${events.length} ta hodisa e'tiborsiz qoldirildi`, bot);
+      continue;
+    }
+    const token = await getToken(bot);
+    if (!token) {
+      await log("xato", "Instagram token yo'q — panelda tokenni saqlang", bot);
+      continue;
+    }
+    allRules = allRules || (await list("igRules"));
+    const rules = allRules.filter((r) => r.active !== false && ruleBot(r) === bot);
+    for (const [t, v] of events) {
+      try {
+        if (t === "c") await onComment(igId, v, S, token, rules);
+        else await onMessage(igId, v, S, token, rules);
+      } catch (e) {
+        console.error(e);
+        await log("xato", e.message, bot);
+      }
     }
   }
 }
@@ -407,34 +494,42 @@ async function isAdmin(idToken) {
 
 async function adminAction(a, res) {
   if (!(await isAdmin(a.idToken))) return res.status(401).json({ ok: false, reason: "admin sifatida qayta kiring" });
+  const bot = cleanBot(a.bot);
+  const tokDoc = docOf("igtoken", bot);
 
   if (a.action === "saveToken") {
     const token = String(a.token || "").trim();
     if (token.length < 20) return res.status(400).json({ ok: false, reason: "token juda qisqa" });
+    // boshqa botlar ulagan akkauntlar — shu bot ularni olmasin
+    const map = await botMap();
+    const taken = Object.keys(map).filter((id) => map[id] !== bot);
     let me;
     try {
-      me = await whichAccount(token);
+      me = await whichAccount(token, a.want || "", taken);
     } catch (e) {
       return res.status(400).json({ ok: false, reason: "Token ishlamadi: " + e.message });
     }
+    if (taken.includes(me.id)) return res.status(400).json({ ok: false, reason: `@${me.username} allaqachon boshqa botga ulangan` });
     const now = new Date().toISOString();
-    await put("crmSettings", "igtoken", { token, savedAt: now, refreshedAt: now, username: me.username, userId: me.id, kind: isIgToken(token) ? "instagram" : "unified" }, false);
+    await put("crmSettings", tokDoc, { token, savedAt: now, refreshedAt: now, username: me.username, userId: me.id, kind: isIgToken(token) ? "instagram" : "unified" }, false);
+    // CRM'da lidlar shu akkaunt nomi bilan tushadi
+    if (bot !== "main" && me.username) await put("igBots", bot, { account: me.username, username: me.username }).catch(() => {});
     let sub = "ok";
     try {
       await subscribe(me, token);
     } catch (e) {
       sub = e.message;
     }
-    await log("sozlama", `Token saqlandi: @${me.username}${sub === "ok" ? ", webhook obunasi yoqildi" : " · obuna xatosi: " + sub}`);
+    await log("sozlama", `Token saqlandi: @${me.username}${sub === "ok" ? ", webhook obunasi yoqildi" : " · obuna xatosi: " + sub}`, bot);
     return res.status(200).json({ ok: true, username: me.username, subscribe: sub });
   }
 
   if (a.action === "refresh") {
-    const t = (await getOne("crmSettings", "igtoken")) || {};
+    const t = (await getOne("crmSettings", tokDoc)) || {};
     if (!t.token) return res.status(400).json({ ok: false, reason: "avval tokenni saqlang" });
     if (!isIgToken(t.token)) return res.status(200).json({ ok: true, note: "bu token muddatsiz, yangilash shart emas" });
     try {
-      await refreshToken(t.token);
+      await refreshToken(t.token, bot);
       return res.status(200).json({ ok: true });
     } catch (e) {
       return res.status(400).json({ ok: false, reason: e.message });
@@ -443,23 +538,24 @@ async function adminAction(a, res) {
 
   // status
   const out = { ok: true, webhook: "https://furnipart-shop.vercel.app/api/ig" };
-  const t = (await getOne("crmSettings", "igtoken")) || {};
+  const t = (await getOne("crmSettings", tokDoc)) || {};
   out.savedAt = t.refreshedAt || t.savedAt || "";
-  const token = t.token || process.env.IG_ACCESS_TOKEN || "";
+  const token = t.token || (bot === "main" ? process.env.IG_ACCESS_TOKEN || "" : "");
   if (!token) {
     out.ok = false;
     out.token = "yo'q";
   } else {
     try {
-      const me = await whichAccount(token);
+      const me = t.userId ? { id: t.userId, username: t.username } : await whichAccount(token);
+      await graph(isIgToken(token) ? "me?fields=user_id" : `${me.id}?fields=username`, token);
       out.token = isIgToken(token) ? "ishlayapti (60 kunlik, o'zi yangilanadi)" : "ishlayapti (muddatsiz)";
       out.username = me.username;
       try {
-        const s = await graph(`${isIgToken(token) ? "me" : me.id}/subscribed_apps`, token);
-        let f = (s.data && s.data[0] && s.data[0].subscribed_fields) || [];
+        const path = `${isIgToken(token) ? "me" : me.id}/subscribed_apps`;
+        let f = ((await graph(path, token)).data || [{}])[0]?.subscribed_fields || [];
         if (!f.includes("messaging_postbacks")) {
           await subscribe(me, token).catch(() => {});
-          f = ((await graph(`${isIgToken(token) ? "me" : me.id}/subscribed_apps`, token).catch(() => ({}))).data || [{}])[0].subscribed_fields || f;
+          f = ((await graph(path, token).catch(() => ({}))).data || [{}])[0]?.subscribed_fields || f;
         }
         out.subscribed = f.join(", ") || "yo'q";
       } catch (e) {
@@ -473,6 +569,72 @@ async function adminAction(a, res) {
   return res.status(200).json(out);
 }
 
+// ---------- /igbot paneli (mijoz botlari) ----------
+async function uidOf(idToken) {
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${API_KEY}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ idToken: String(idToken || "") }),
+  });
+  const j = await r.json().catch(() => ({}));
+  return (j.users && j.users[0] && j.users[0].localId) || "";
+}
+
+async function clientAction(c, res) {
+  const uid = await uidOf(c.idToken);
+  if (!uid) return res.status(401).json({ ok: false, reason: "qayta kiring" });
+  const me = await getOne("igBots", uid);
+  if (!me) return res.status(403).json({ ok: false, reason: "sizga bot paneli ochilmagan" });
+  if (me.active === false) return res.status(403).json({ ok: false, reason: "panelingiz vaqtincha to'xtatilgan — administratorga murojaat qiling" });
+  const tokDoc = docOf("igtoken", uid);
+
+  // Instagram bilan kirishdan qaytgan "code" → muddatsiz token
+  if (c.action === "connect") {
+    const main = (await getOne("crmSettings", "igbot")) || {};
+    const secret = process.env.IG_APP_SECRET || main.appSecret;
+    if (!secret) return res.status(500).json({ ok: false, reason: "administrator App Secret'ni saqlamagan" });
+    const u = `https://graph.facebook.com/v24.0/oauth/access_token?client_id=${APP_ID}&redirect_uri=${encodeURIComponent(PANEL_URL)}&client_secret=${secret}&code=${encodeURIComponent(String(c.code || ""))}`;
+    const r = await fetch(u);
+    const j = await r.json().catch(() => ({}));
+    if (!j.access_token) return res.status(400).json({ ok: false, reason: "Instagram ruxsati olinmadi: " + ((j.error && j.error.message) || r.status) });
+    const token = j.access_token;
+    const map = await botMap();
+    const taken = Object.keys(map).filter((id) => map[id] !== uid);
+    let acc;
+    try {
+      acc = await whichAccount(token, c.want || "", taken);
+    } catch (e) {
+      return res.status(400).json({ ok: false, reason: e.message });
+    }
+    if (taken.includes(acc.id)) return res.status(400).json({ ok: false, reason: `@${acc.username} allaqachon boshqa botga ulangan` });
+    const now = new Date().toISOString();
+    await put("crmSettings", tokDoc, { token, savedAt: now, refreshedAt: now, username: acc.username, userId: acc.id, kind: "unified" }, false);
+    await put("igBots", uid, { username: acc.username, account: acc.username, connectedAt: now });
+    let sub = "ok";
+    await subscribe(acc, token).catch((e) => (sub = e.message));
+    await log("sozlama", `@${acc.username} ulandi${sub === "ok" ? "" : " · obuna xatosi: " + sub}`, uid);
+    return res.status(200).json({ ok: true, username: acc.username, subscribe: sub });
+  }
+
+  if (c.action === "disconnect") {
+    const { del } = require("./_crm");
+    await del("crmSettings", tokDoc).catch(() => {});
+    await put("igBots", uid, { username: "", enabled: false });
+    await log("sozlama", "Instagram akkaunt uzildi", uid);
+    return res.status(200).json({ ok: true });
+  }
+
+  // status
+  const t = (await getOne("crmSettings", tokDoc)) || {};
+  if (!t.token) return res.status(200).json({ ok: true, connected: false, appId: APP_ID });
+  try {
+    await graph(`${t.userId}?fields=username`, t.token);
+    return res.status(200).json({ ok: true, connected: true, username: t.username, since: t.savedAt, appId: APP_ID });
+  } catch (e) {
+    return res.status(200).json({ ok: true, connected: false, error: e.message, appId: APP_ID });
+  }
+}
+
 // ---------- kirish nuqtasi ----------
 module.exports = async (req, res) => {
   const q = req.query || {};
@@ -480,10 +642,11 @@ module.exports = async (req, res) => {
   if (req.method === "GET") {
     // Meta webhook tasdiqlash
     if (q["hub.mode"] === "subscribe") {
+      const vb = cleanBot(q.bot);
       let want = process.env.IG_VERIFY_TOKEN || "";
-      if (!want) want = (await settings().catch(() => ({}))).verifyToken || "";
+      if (!want) want = (await settings(vb).catch(() => ({}))).verifyToken || "";
       if (want && q["hub.verify_token"] === want) return res.status(200).send(String(q["hub.challenge"] || ""));
-      await log("xato", "Webhook tasdiqlanmadi: Verify token mos kelmadi");
+      await log("xato", "Webhook tasdiqlanmadi: Verify token mos kelmadi", vb);
       return res.status(403).send("verify token noto'g'ri");
     }
     if (q.img) {
@@ -507,24 +670,33 @@ module.exports = async (req, res) => {
   }
 
   if (b.admin) return adminAction(b.admin, res).catch((e) => res.status(500).json({ ok: false, reason: e.message }));
+  if (b.client) return clientAction(b.client, res).catch((e) => res.status(500).json({ ok: false, reason: e.message }));
 
-  // Meta imzosini tekshirish (App Secret saqlangan bo'lsa)
-  const S = await settings().catch(() => DEFAULTS);
-  const secret = process.env.IG_APP_SECRET || S.appSecret || "";
-  if (secret && !exact) console.warn("ig: asl so'rov matni yo'q — imzo tekshirilmadi");
-  if (secret && exact) {
+  // Meta imzosini tekshirish. ?bot= bo'lsa — o'sha botning App Secret'i,
+  // bo'lmasa — saqlangan App Secret'lardan biri mos kelishi kerak (har bot alohida Meta ilovada bo'lishi mumkin)
+  const forceBot = q.bot ? cleanBot(q.bot) : "";
+  let secrets = [];
+  if (process.env.IG_APP_SECRET) secrets.push(process.env.IG_APP_SECRET);
+  if (forceBot) secrets.push((await settings(forceBot).catch(() => ({}))).appSecret);
+  else
+    secrets.push(((await getOne("crmSettings", "igbot").catch(() => null)) || {}).appSecret);
+  secrets = [...new Set(secrets.filter(Boolean))];
+  if (secrets.length && !exact) console.warn("ig: asl so'rov matni yo'q — imzo tekshirilmadi");
+  if (secrets.length && exact) {
     const got = String(req.headers["x-hub-signature-256"] || "");
-    const want = "sha256=" + crypto.createHmac("sha256", secret).update(raw, "utf8").digest("hex");
-    const ok = got.length === want.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want));
+    const ok = secrets.some((sec) => {
+      const want = "sha256=" + crypto.createHmac("sha256", sec).update(raw, "utf8").digest("hex");
+      return got.length === want.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want));
+    });
     if (!ok) {
-      await log("xato", "Meta imzosi mos kelmadi — App Secret to'g'riligini tekshiring");
+      await log("xato", "Meta imzosi mos kelmadi — App Secret to'g'riligini tekshiring", forceBot || "main");
       return res.status(401).json({ ok: false });
     }
   }
   if (b.object !== "instagram") return res.status(200).json({ ok: true, skip: true });
 
   try {
-    await handle(b);
+    await handle(b, forceBot);
   } catch (e) {
     console.error(e);
     await log("xato", e.message);

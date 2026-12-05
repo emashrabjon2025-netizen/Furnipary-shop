@@ -1,0 +1,364 @@
+// /igbot — mijoz (akkaunt egasi) uchun alohida Instagram bot paneli.
+// Har bir foydalanuvchining o'z boti: bot id = Firebase UID. Sozlamalar igBots/<uid>,
+// qoidalar igRules (bot == uid), lidlar igLeads (bot == uid), jurnal igBotLogs/<uid>.
+import { db, auth, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, query, where, onSnapshot, serverTimestamp, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "./firebase.js";
+import { toast, compressImage } from "./util.js";
+
+// Meta ilovasi (FURNIPARTavtobot) va "Unified login" konfiguratsiyasi
+const APP_ID = "3449082571930208";
+const CONFIG_ID = "29420018454326014";
+const REDIRECT = "https://furnipart-shop.vercel.app/igbot";
+
+const DEFAULTS = {
+  enabled: false,
+  replyAll: false,
+  commentReplies: ["Assalom alekum direktga yozdim", "Lichkezga yozdik tekshirib koring", "Mahsulot haqida malumotlar yozdik", "Direktingizni tekshiring, malumot yubordik", "Javobni lichkaga tashladik", "Narx va malumotlarni direktga yozdik", "Salom, sizga direktda yozdik", "Lichkani ochib koring, yozib qoydik", "Qiziqishingiz uchun rahmat, direktga yozdik", "Batafsil malumot lichkada", "Direktga qarang, hammasini yozdik", "Yozdik, direktni tekshirib qoying", "Assalomu alaykum, malumotlar lichkangizda", "Sizga xabar yubordik, direktni koring", "Javobni direktga yozdim, korib qoying"],
+  defaultDm: "Assalomu alaykum! Mahsulot haqida ma'lumotlarni yuboramiz.",
+  askPhone: "Yana ham to'liqroq ma'lumot olish uchun telefon raqamingizni shu yerga qoldiring, o'zimiz sizga qo'ng'iroq qilamiz",
+  askAgain: "Mahsulot haqida yana savollaringiz bo'lsa, bemalol shu yerga yozishingiz mumkin yoki telefon raqamingizni qoldiring",
+  thanks: "Rahmat! Raqamingizni oldik, tez orada siz bilan bog'lanamiz",
+  known: "Raqamingiz bizda bor, tez orada siz bilan bog'lanamiz",
+};
+const STATUSES = ["Yangi", "Bog'lanildi", "O'ylab ko'radi", "Sotildi", "Rad etdi"];
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const pad = (n) => String(n).padStart(2, "0");
+const when = (ms) => {
+  if (!ms) return "";
+  const d = new Date(Number(ms));
+  const t = new Date().toDateString() === d.toDateString();
+  return (t ? "" : `${pad(d.getDate())}.${pad(d.getMonth() + 1)} `) + `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+let uid = null;
+let S = { ...DEFAULTS };
+let rules = [];
+let leads = [];
+let leadFilter = "open";
+let unsub = [];
+let formImg = null;
+
+// ---------- server ----------
+async function api(action, extra = {}) {
+  const idToken = await auth.currentUser.getIdToken();
+  const r = await fetch("/api/ig", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ client: { idToken, action, ...extra } }) });
+  return r.json().catch(() => ({ ok: false, reason: "server javob bermadi" }));
+}
+const saveS = (data) => updateDoc(doc(db, "igBots", uid), data);
+
+// ---------- ulanish ----------
+function loginUrl() {
+  const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  try {
+    sessionStorage.setItem("igState", state);
+  } catch (_) {}
+  return `https://www.facebook.com/dialog/oauth?client_id=${APP_ID}&config_id=${CONFIG_ID}&display=page&redirect_uri=${encodeURIComponent(REDIRECT)}&response_type=code&override_default_response_type=true&state=${state}`;
+}
+
+async function refreshConn() {
+  const r = await api("status");
+  const box = $("#connBox");
+  if (!r.ok) {
+    box.innerHTML = `<span class="danger">${esc(r.reason || "Xato")}</span>`;
+    return;
+  }
+  const on = !!r.connected;
+  $("#connectBtn").hidden = on;
+  $("#disconnectBtn").hidden = !on;
+  $("#enabledBox").hidden = !on;
+  $("#connHelp").hidden = on;
+  box.innerHTML = on
+    ? `Ulangan: <b>@${esc(r.username)}</b> ✓<br><small>Kalit so'zlarni qo'shing, matnlarni tekshiring va "Bot yoqilgan"ni belgilang.</small>`
+    : r.error
+      ? `<span class="danger">Ulanish uzilgan: ${esc(r.error)}</span> — qayta ulang.`
+      : "Hali Instagram akkaunt ulanmagan.";
+  $("#connectBtn").textContent = r.error ? "📸 Qayta ulash" : "📸 Instagram akkauntni ulash";
+  if (r.error) $("#connectBtn").hidden = false;
+}
+
+async function finishConnect() {
+  const p = new URLSearchParams(location.search);
+  if (!p.get("code") && !p.get("error")) return;
+  history.replaceState(null, "", "/igbot");
+  if (p.get("error")) return toast("Instagram ruxsat berilmadi", "err");
+  let ok = true;
+  try {
+    ok = !sessionStorage.getItem("igState") || sessionStorage.getItem("igState") === p.get("state");
+  } catch (_) {}
+  if (!ok) return toast("Xavfsizlik tekshiruvi o'tmadi — qayta urinib ko'ring", "err");
+  $("#connBox").textContent = "Ulanmoqda…";
+  const r = await api("connect", { code: p.get("code") });
+  if (!r.ok) return toast(r.reason || "Ulanmadi", "err"), refreshConn();
+  toast(`Ulandi: @${r.username}`);
+  refreshConn();
+}
+
+// ---------- ko'rinish ----------
+function renderSettings() {
+  $("#igEnabled").checked = !!S.enabled;
+  $("#igState").textContent = S.enabled ? "YOQILGAN" : "O'CHIQ";
+  $("#igState").className = "pill " + (S.enabled ? "ok" : "late");
+  $("#meName").textContent = S.name || (S.account ? "@" + S.account : "panel");
+  const f = $("#igTextForm");
+  if (document.activeElement && f.contains(document.activeElement)) return;
+  f.commentReplies.value = (S.commentReplies || []).join("\n");
+  const n = (S.commentReplies || []).filter(Boolean).length;
+  $("#igReplyCount").innerHTML = n >= 10 ? `${n} ta variant — ketma-ket takrorlanmaydi ✓` : `<span class="danger">${n} ta variant — kamida 10 ta yozing, aks holda Instagram spam deb bilishi mumkin</span>`;
+  ["askPhone", "askAgain", "thanks", "known", "defaultDm"].forEach((k) => (f[k].value = S[k] || ""));
+  f.replyAll.checked = !!S.replyAll;
+}
+
+function renderRules() {
+  $("#igRules").innerHTML = rules.length
+    ? rules
+        .map(
+          (r) => `<div class="ig-rule ${r.active === false ? "off" : ""}">
+          <div class="ig-rule-top"><b>${esc(r.keywords)}</b><span class="pill">${Number(r.hits) || 0} marta</span></div>
+          ${r.img ? `<div><img class="ig-rule-img" src="${r.img}" alt="" /><span class="pill ok">🖼 rasmli karta</span> <small class="muted">${esc(r.cardTitle || r.product || "")}</small></div>` : ""}
+          ${r.product ? `<span class="pill type">${esc(r.product)}</span>` : ""}
+          <p class="small muted">${esc(r.dm).slice(0, 160)}</p>
+          <div class="btn-row">
+            <label class="switch small"><input type="checkbox" data-active="${r.id}" ${r.active === false ? "" : "checked"}> faol</label>
+            <button type="button" class="btn btn-line btn-sm" data-edit="${r.id}">✏️ O'zgartirish</button>
+            <button type="button" class="btn btn-red btn-sm" data-del="${r.id}">O'chirish</button>
+          </div>
+        </div>`
+        )
+        .join("")
+    : `<p class="muted small">Hali kalit so'z yo'q. Pastdagi formadan birinchisini qo'shing — masalan: <b>narx, qancha, info</b>.</p>`;
+}
+
+function renderLeads() {
+  const open = leads.filter((l) => !["Sotildi", "Rad etdi"].includes(l.status));
+  $("#nLeads").textContent = open.filter((l) => (l.status || "Yangi") === "Yangi").length || "";
+  const list = leadFilter === "all" ? leads : leadFilter === "open" ? open : leads.filter((l) => l.status === leadFilter);
+  $("#leadList").innerHTML = list.length
+    ? list
+        .map((l) => {
+          const digits = String(l.phone || "").replace(/\D/g, "");
+          return `<div class="ig-row"><div>
+            <b>${l.username ? "@" + esc(l.username) : "Mijoz"}</b> <a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>
+            <span class="ct-links"><a class="icon-btn" href="tel:${esc(l.phone)}" title="Qo'ng'iroq">📞</a><a class="icon-btn" href="https://t.me/+${digits}" target="_blank" rel="noopener" title="Telegram">✈️</a></span>
+            <div class="pills">${l.product ? `<span class="pill type">${esc(l.product)}</span>` : ""}</div>
+            <small class="muted">${esc(l.note || "")}</small>
+            <div class="chips">${STATUSES.map((s) => `<button type="button" class="chip ${(l.status || "Yangi") === s ? "on" : ""}" data-lead="${l.id}" data-st="${esc(s)}">${esc(s)}</button>`).join("")}</div>
+          </div><small class="muted">${when(l.at)}</small></div>`;
+        })
+        .join("")
+    : `<p class="muted small">${leadFilter === "open" ? "Hozircha ochiq lid yo'q. Bot ulanib, yoqilgach mijozlar raqami shu yerga tushadi." : "Bu bo'limda lid yo'q."}</p>`;
+}
+
+const STEP = { ask_phone: ["raqam kutilmoqda", "today"], done: ["raqam olindi", "ok"], card: ["karta yuborildi", "today"] };
+function renderConvos(list) {
+  $("#igConvos").innerHTML = list.length
+    ? list
+        .map((c) => {
+          const st = STEP[c.step] || ["", ""];
+          return `<div class="ig-row"><div><b>${c.username ? "@" + esc(c.username) : "Mijoz"}</b> ${c.phone ? `<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : ""}
+            <div class="pills">${st[0] ? `<span class="pill ${st[1]}">${st[0]}</span>` : ""}${c.product ? `<span class="pill type">${esc(c.product)}</span>` : ""}</div>
+            <small class="muted">${esc(c.lastText || "")}</small></div><small class="muted">${when(c.lastAt)}</small></div>`;
+        })
+        .join("")
+    : `<p class="muted small">Hali suhbat yo'q.</p>`;
+}
+
+const KIND = { komment: "💬", direct: "✉️", lid: "✅", xato: "⚠️", sozlama: "⚙️", "o'chiq": "⏸" };
+function renderLog(items) {
+  $("#igLog").innerHTML = items.length
+    ? items.map((l) => `<div class="ig-log ${l.kind === "xato" ? "bad" : ""}"><small class="muted">${when(l.at)}</small> ${KIND[l.kind] || "•"} ${esc(l.text)}</div>`).join("")
+    : `<p class="muted small">Jurnal bo'sh.</p>`;
+}
+
+function setPreview(url, initial = false) {
+  formImg = initial ? null : url;
+  const img = $("#igImgPrev");
+  img.hidden = !url;
+  if (url) img.src = url;
+  else img.removeAttribute("src");
+  $("#igImgDel").hidden = !url;
+}
+
+// ---------- hodisalar ----------
+function bind() {
+  $$("#tabs .tab").forEach((t) =>
+    t.addEventListener("click", () => {
+      $$("#tabs .tab").forEach((x) => x.classList.toggle("on", x === t));
+      $$(".pane").forEach((p) => (p.hidden = p.id !== "v-" + t.dataset.v));
+    })
+  );
+  $("#leadFilter").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-f]");
+    if (!b) return;
+    leadFilter = b.dataset.f;
+    $$("#leadFilter .chip").forEach((x) => x.classList.toggle("on", x === b));
+    renderLeads();
+  });
+  $("#leadList").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-lead]");
+    if (!b) return;
+    await updateDoc(doc(db, "igLeads", b.dataset.lead), { status: b.dataset.st, updatedAt: serverTimestamp() }).catch((err) => toast(err.message, "err"));
+  });
+
+  $("#connectBtn").addEventListener("click", () => (location.href = loginUrl()));
+  $("#disconnectBtn").addEventListener("click", async () => {
+    if (!confirm("Instagram akkauntni botdan uzasizmi? Bot to'xtaydi.")) return;
+    const r = await api("disconnect");
+    if (!r.ok) return toast(r.reason || "Xato", "err");
+    toast("Akkaunt uzildi");
+    refreshConn();
+  });
+  $("#igEnabled").addEventListener("change", async (e) => {
+    const on = e.target.checked;
+    if (on && !rules.some((r) => r.active !== false)) {
+      e.target.checked = false;
+      return toast("Avval kamida bitta kalit so'z qo'shing", "err");
+    }
+    if (on && !confirm("Botni yoqasizmi? Boshqa avtojavob xizmati (masalan ChatPlace) shu akkauntda yoqilgan bo'lsa, uni o'chiring — aks holda mijozga ikki marta yoziladi.")) {
+      e.target.checked = false;
+      return;
+    }
+    await saveS({ enabled: on });
+    toast(on ? "Bot yoqildi" : "Bot o'chirildi");
+  });
+
+  $("#igTextForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    await saveS({
+      commentReplies: f.commentReplies.value.split("\n").map((s) => s.trim()).filter(Boolean),
+      askPhone: f.askPhone.value.trim() || DEFAULTS.askPhone,
+      askAgain: f.askAgain.value.trim() || DEFAULTS.askAgain,
+      thanks: f.thanks.value.trim() || DEFAULTS.thanks,
+      known: f.known.value.trim() || DEFAULTS.known,
+      defaultDm: f.defaultDm.value.trim() || DEFAULTS.defaultDm,
+      replyAll: f.replyAll.checked,
+    });
+    f.querySelector("button").blur();
+    toast("Matnlar saqlandi");
+  });
+
+  $("#igRuleForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const data = {
+      keywords: f.keywords.value.trim(),
+      product: f.product.value.trim(),
+      dm: f.dm.value.trim(),
+      cardTitle: f.cardTitle.value.trim(),
+      cardText: f.cardText.value.trim(),
+      btn: f.btn.value.trim(),
+      link: f.link.value.trim(),
+      bot: uid,
+    };
+    if (formImg !== null) Object.assign(data, { img: formImg, imgV: Date.now() });
+    if (!data.keywords) return toast("Kalit so'z yozing", "err");
+    if (!data.dm) return toast("Direct xabarini yozing", "err");
+    try {
+      if (f.id.value) await updateDoc(doc(db, "igRules", f.id.value), { ...data, updatedAt: serverTimestamp() });
+      else await addDoc(collection(db, "igRules"), { ...data, active: true, hits: 0, createdAt: serverTimestamp() });
+    } catch (err) {
+      return toast(err.message, "err");
+    }
+    f.reset();
+    toast("Saqlandi");
+  });
+  $("#igRuleForm").addEventListener("reset", (e) => setTimeout(() => ((e.target.id.value = ""), setPreview("", true))));
+  $("#igImgFile").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      let url = await compressImage(file, 1080, 0.82);
+      if (url.length > 700000) url = await compressImage(file, 800, 0.72);
+      setPreview(url);
+      toast('Rasm tayyor — "Saqlash" ni bosing');
+    } catch (err) {
+      toast(err.message, "err");
+    }
+  });
+  $("#igImgDel").addEventListener("click", () => setPreview(""));
+  $("#igRules").addEventListener("click", async (e) => {
+    const t = e.target;
+    if (t.dataset.edit) {
+      const r = rules.find((x) => x.id === t.dataset.edit);
+      const f = $("#igRuleForm");
+      f.id.value = r.id;
+      ["keywords", "product", "dm", "cardTitle", "cardText", "btn", "link"].forEach((k) => (f[k].value = r[k] || ""));
+      setPreview(r.img || "", true);
+      f.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    if (t.dataset.del && confirm("Bu qoidani o'chirasizmi?")) await deleteDoc(doc(db, "igRules", t.dataset.del));
+  });
+  $("#igRules").addEventListener("change", (e) => {
+    const id = e.target.dataset.active;
+    if (id) updateDoc(doc(db, "igRules", id), { active: e.target.checked });
+  });
+
+  $("#loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    $("#loginMsg").textContent = "";
+    try {
+      await signInWithEmailAndPassword(auth, f.email.value.trim(), f.password.value);
+    } catch (_) {
+      $("#loginMsg").textContent = "Email yoki parol noto'g'ri.";
+    }
+  });
+  $("#logout").addEventListener("click", () => signOut(auth));
+}
+
+// ---------- ishga tushirish ----------
+function start() {
+  unsub.forEach((u) => u());
+  const mine = (c) => query(collection(db, c), where("bot", "==", uid));
+  unsub = [
+    onSnapshot(
+      doc(db, "igBots", uid),
+      (d) => {
+        if (!d.exists()) return denied("Sizga bot paneli ochilmagan.");
+        const data = d.data();
+        if (data.active === false) return denied("Panelingiz vaqtincha to'xtatilgan — administratorga murojaat qiling.");
+        S = { ...DEFAULTS, ...data };
+        renderSettings();
+      },
+      () => denied("Sizga bot paneli ochilmagan.")
+    ),
+    onSnapshot(mine("igRules"), (snap) => {
+      rules = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
+      renderRules();
+    }),
+    onSnapshot(mine("igLeads"), (snap) => {
+      leads = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.at || 0) - (a.at || 0));
+      renderLeads();
+    }),
+    onSnapshot(mine("igConvos"), (snap) => renderConvos(snap.docs.map((d) => d.data()).sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0)).slice(0, 50))),
+    onSnapshot(doc(db, "igBotLogs", uid), (d) => renderLog((d.data() || {}).items || []), () => renderLog([])),
+  ];
+  refreshConn();
+  finishConnect();
+}
+
+function denied(msg) {
+  unsub.forEach((u) => u());
+  unsub = [];
+  $("#appView").hidden = true;
+  $("#loginView").hidden = false;
+  $("#loginMsg").textContent = msg;
+  signOut(auth);
+}
+
+bind();
+onAuthStateChanged(auth, (user) => {
+  $("#logout").hidden = !user;
+  $("#loginView").hidden = !!user;
+  $("#appView").hidden = !user;
+  if (user) {
+    uid = user.uid;
+    start();
+  } else {
+    unsub.forEach((u) => u());
+    unsub = [];
+  }
+});
