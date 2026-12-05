@@ -24,7 +24,7 @@ const DEFAULTS = {
   enabled: false,
   replyAll: false,
   account: "furnipart.uz",
-  commentReplies: ["Assalom alekum direktga yozdim", "Lichkezga yozdik tekshirib koring", "Mahsulot haqida malumotlar yozdik"],
+  commentReplies: ["Assalom alekum direktga yozdim", "Lichkezga yozdik tekshirib koring", "Mahsulot haqida malumotlar yozdik", "Direktingizni tekshiring, malumot yubordik", "Javobni lichkaga tashladik", "Narx va malumotlarni direktga yozdik", "Salom, sizga direktda yozdik", "Lichkani ochib koring, yozib qoydik", "Qiziqishingiz uchun rahmat, direktga yozdik", "Batafsil malumot lichkada", "Direktga qarang, hammasini yozdik", "Yozdik, direktni tekshirib qoying", "Assalomu alaykum, malumotlar lichkangizda", "Sizga xabar yubordik, direktni koring", "Javobni direktga yozdim, korib qoying"],
   defaultDm: "Assalomu alaykum! Mahsulot haqida ma'lumotlarni yuboramiz.",
   askPhone: "Ma'lumotni sizga yuborishimiz uchun raqamingizni tashlab bering",
   askAgain: "Raqamingizni yozib yuboring, masalan 90 123 45 67",
@@ -34,7 +34,27 @@ const DEFAULTS = {
 
 // ---------- yordamchilar ----------
 const norm = (s) => String(s || "").toLowerCase().replace(/[ʻʼ'`’‘"]/g, "").replace(/\s+/g, " ").trim();
-const pick = (arr) => (arr && arr.length ? arr[Math.floor(Math.random() * arr.length)] : "");
+// Izoh ostidagi javoblar: "koloda" usuli — ro'yxatdagi har bir variant bir marta ishlatilmaguncha
+// takrorlanmaydi, yangi aylanish oldingi oxirgi javob bilan boshlanmaydi (Instagram spam deb bilmasin)
+async function pickReply(list) {
+  list = (list || []).map((x) => String(x).trim()).filter(Boolean);
+  if (!list.length) return "";
+  if (list.length === 1) return list[0];
+  const sig = sha(list.join("\n"));
+  const st = (await getOne("crmSettings", "igrot").catch(() => null)) || {};
+  let deck = st.sig === sig && Array.isArray(st.deck) ? st.deck.filter((i) => i < list.length) : [];
+  if (!deck.length) {
+    deck = list.map((_, i) => i);
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    if (deck[0] === st.last) deck.push(deck.shift());
+  }
+  const i = deck.shift();
+  await put("crmSettings", "igrot", { sig, deck, last: i }, false).catch(() => {});
+  return list[i];
+}
 const sha = (s) => crypto.createHash("sha1").update(String(s)).digest("hex");
 
 // Imzoni tekshirish uchun asl (o'zgarmagan) so'rov matni kerak.
@@ -186,7 +206,7 @@ async function onComment(igId, v, S, token, rules) {
   const convo = (await getOne("igConvos", String(from.id))) || {};
   const errs = [];
 
-  const pub = pick((S.commentReplies || []).filter(Boolean));
+  const pub = await pickReply(S.commentReplies);
   if (pub) await replyComment(cid, pub, token).catch((e) => errs.push("izohga javob: " + e.message));
 
   let dm = rule.dm || S.defaultDm;

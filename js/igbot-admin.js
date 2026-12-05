@@ -18,7 +18,7 @@ const DEFAULTS = {
   enabled: false,
   replyAll: false,
   account: "furnipart.uz",
-  commentReplies: ["Assalom alekum direktga yozdim", "Lichkezga yozdik tekshirib koring", "Mahsulot haqida malumotlar yozdik"],
+  commentReplies: ["Assalom alekum direktga yozdim", "Lichkezga yozdik tekshirib koring", "Mahsulot haqida malumotlar yozdik", "Direktingizni tekshiring, malumot yubordik", "Javobni lichkaga tashladik", "Narx va malumotlarni direktga yozdik", "Salom, sizga direktda yozdik", "Lichkani ochib koring, yozib qoydik", "Qiziqishingiz uchun rahmat, direktga yozdik", "Batafsil malumot lichkada", "Direktga qarang, hammasini yozdik", "Yozdik, direktni tekshirib qoying", "Assalomu alaykum, malumotlar lichkangizda", "Sizga xabar yubordik, direktni koring", "Javobni direktga yozdim, korib qoying"],
   defaultDm: "Assalomu alaykum! Mahsulot haqida ma'lumotlarni yuboramiz.",
   askPhone: "Ma'lumotni sizga yuborishimiz uchun raqamingizni tashlab bering",
   askAgain: "Raqamingizni yozib yuboring, masalan 90 123 45 67",
@@ -71,6 +71,8 @@ function renderSettings() {
   const f = $("#igTextForm");
   if (document.activeElement && f.contains(document.activeElement)) return; // yozayotgan paytda ustidan yozmaymiz
   f.commentReplies.value = (S.commentReplies || []).join("\n");
+  const n = (S.commentReplies || []).filter(Boolean).length;
+  $("#igReplyCount").innerHTML = n >= 10 ? `${n} ta variant — ketma-ket takrorlanmaydi ✓` : `<span class="danger">${n} ta variant — kamida 10 ta yozing, aks holda Instagram spam deb bilishi mumkin</span>`;
   ["askPhone", "askAgain", "thanks", "known", "defaultDm", "account"].forEach((k) => (f[k].value = S[k] || ""));
   f.replyAll.checked = !!S.replyAll;
 }
@@ -231,6 +233,9 @@ async function start() {
     const snap = await getDoc(doc(db, "crmSettings", "igbot"));
     const cur = snap.exists() ? snap.data() : {};
     if (!cur.verifyToken) await saveS({ ...DEFAULTS, ...cur, verifyToken: "furnipart-" + crypto.randomUUID().slice(0, 13) });
+    // eski 3 ta javob qolgan bo'lsa — 15 ta turli variantga almashtiramiz
+    const OLD3 = "Assalom alekum direktga yozdim|Lichkezga yozdik tekshirib koring|Mahsulot haqida malumotlar yozdik";
+    if ((cur.commentReplies || []).join("|") === OLD3) await saveS({ commentReplies: DEFAULTS.commentReplies });
   } catch (e) {
     console.error(e);
   }
