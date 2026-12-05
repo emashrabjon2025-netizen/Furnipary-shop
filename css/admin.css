@@ -277,3 +277,15 @@ button.pill { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-w
 .ds-gchips span { background: #fff; border: 1px solid #e6e1d6; border-radius: 999px; padding: 3px 10px; font-size: 13px; }
 .ds-gchips span.ok { background: #eaf7ee; border-color: #b9e3c6; } .ds-gchips span.no { background: #fff6f6; border-color: #f0c9c9; }
 .ds-ggrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+
+/* ================= 🤖 Instagram bot ================= */
+.ig-rules { display: flex; flex-direction: column; gap: 8px; }
+.ig-rule { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.ig-rule.off { opacity: .55; }
+.ig-rule-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.ig-rule p { margin: 0; }
+.ig-list { display: flex; flex-direction: column; gap: 6px; max-height: 460px; overflow: auto; }
+.ig-row { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); padding: 6px 0; }
+.ig-row a { font-weight: 700; color: var(--ink); }
+.ig-log { font-size: 13px; border-bottom: 1px solid var(--line); padding: 5px 0; word-break: break-word; }
+.ig-log.bad { color: var(--red); }

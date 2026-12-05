@@ -1,0 +1,267 @@
+// Admin: 🤖 Instagram bot (izoh → Direct → raqam → CRM). Server qismi: api/ig.js
+import { ADMIN_UIDS } from "./config.js";
+import { toast } from "./util.js";
+import { db, auth, collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp, onAuthStateChanged } from "./firebase.js";
+import { limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const pad = (n) => String(n).padStart(2, "0");
+const when = (ms) => {
+  if (!ms) return "";
+  const d = new Date(Number(ms));
+  const today = new Date().toDateString() === d.toDateString();
+  return (today ? "" : `${pad(d.getDate())}.${pad(d.getMonth() + 1)} `) + `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+const DEFAULTS = {
+  enabled: false,
+  replyAll: false,
+  account: "furnipart.uz",
+  commentReplies: ["Assalom alekum direktga yozdim", "Lichkezga yozdik tekshirib koring", "Mahsulot haqida malumotlar yozdik"],
+  defaultDm: "Assalomu alaykum! Mahsulot haqida ma'lumotlarni yuboramiz.",
+  askPhone: "Ma'lumotni sizga yuborishimiz uchun raqamingizni tashlab bering",
+  askAgain: "Raqamingizni yozib yuboring, masalan 90 123 45 67",
+  thanks: "Rahmat! Raqamingizni oldik, tez orada siz bilan bog'lanamiz",
+  known: "Raqamingiz bizda bor, tez orada siz bilan bog'lanamiz",
+};
+
+// Birinchi marta uchun namuna qoidalar (keyin panelda o'zgartirasiz)
+const SAMPLES = [
+  {
+    keywords: "matras, матрас, matrass",
+    product: "Matras",
+    dm: "Assalomu alaykum! Matraslarimizga 5 yil kafolat beriladi, kerakli o'lchamda buyurtma asosida ham tayyorlab beramiz. O'zbekiston bo'ylab dastavka bor.",
+  },
+  {
+    keywords: "blum, блюм",
+    product: "Blum mexanizm",
+    dm: "Assalomu alaykum! Biz Vodiy bo'yicha Blum rasmiy dileri. Blum mahsulotlariga 30 yillik kafolat, mebelingizdan ham uzoq yashaydi. O'zbekiston bo'ylab dastavka bor.",
+  },
+  {
+    keywords: "higold, хиголд",
+    product: "Higold mexanizm",
+    dm: "Assalomu alaykum! Higold oshxona va garderob mexanizmlariga 10 yil kafolat beriladi. O'zbekiston bo'ylab dastavka bor.",
+  },
+  {
+    keywords: "narx, narxi, qancha, нарх, цена, info, malumot, ma'lumot",
+    product: "",
+    dm: "Assalomu alaykum! Narxlar va mahsulot haqidagi ma'lumotlarni yuboramiz. O'zbekiston bo'ylab dastavka bor.",
+  },
+];
+
+let S = { ...DEFAULTS };
+let rules = [];
+let unsub = [];
+
+async function api(action, extra = {}) {
+  const idToken = await auth.currentUser.getIdToken();
+  const r = await fetch("/api/ig", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ admin: { idToken, action, ...extra } }) });
+  return r.json().catch(() => ({ ok: false, reason: "server javob bermadi" }));
+}
+
+const saveS = (data) => setDoc(doc(db, "crmSettings", "igbot"), data, { merge: true });
+
+function renderSettings() {
+  $("#igEnabled").checked = !!S.enabled;
+  $("#igState").textContent = S.enabled ? "YOQILGAN" : "O'CHIQ";
+  $("#igState").className = "pill " + (S.enabled ? "ok" : "late");
+  $("#igVerify").textContent = S.verifyToken || "…";
+  $("#igSecretState").textContent = S.appSecret ? "saqlangan ✓" : "saqlanmagan";
+  const f = $("#igTextForm");
+  if (document.activeElement && f.contains(document.activeElement)) return; // yozayotgan paytda ustidan yozmaymiz
+  f.commentReplies.value = (S.commentReplies || []).join("\n");
+  ["askPhone", "askAgain", "thanks", "known", "defaultDm", "account"].forEach((k) => (f[k].value = S[k] || ""));
+  f.replyAll.checked = !!S.replyAll;
+}
+
+function renderRules() {
+  $("#igRules").innerHTML = rules.length
+    ? rules
+        .map(
+          (r) => `<div class="ig-rule ${r.active === false ? "off" : ""}">
+          <div class="ig-rule-top"><b>${esc(r.keywords)}</b><span class="pill">${Number(r.hits) || 0} marta</span></div>
+          ${r.product ? `<span class="pill type">${esc(r.product)}</span>` : ""}
+          <p class="small muted">${esc(r.dm).slice(0, 160)}</p>
+          <div class="btn-row">
+            <label class="switch small"><input type="checkbox" data-ig-active="${r.id}" ${r.active === false ? "" : "checked"}> faol</label>
+            <button type="button" class="btn btn-line btn-sm" data-ig-edit="${r.id}">✏️ O'zgartirish</button>
+            <button type="button" class="btn btn-red btn-sm" data-ig-del="${r.id}">O'chirish</button>
+          </div>
+        </div>`
+        )
+        .join("")
+    : `<p class="muted small">Hali kalit so'z yo'q.</p><button type="button" class="btn btn-yellow btn-sm" id="igSeed">Namuna qoidalarni qo'shish (matras, Blum, Higold, narx)</button>`;
+}
+
+const STEP = { ask_phone: ["raqam kutilmoqda", "today"], done: ["raqam olindi", "ok"] };
+function renderConvos(list) {
+  $("#igConvos").innerHTML = list.length
+    ? list
+        .map((c) => {
+          const st = STEP[c.step] || ["", ""];
+          return `<div class="ig-row"><div><b>${c.username ? "@" + esc(c.username) : "Mijoz"}</b> ${c.phone ? `<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : ""}
+            <div class="pills">${st[0] ? `<span class="pill ${st[1]}">${st[0]}</span>` : ""}${c.product ? `<span class="pill type">${esc(c.product)}</span>` : ""}</div>
+            <small class="muted">${esc(c.lastText || "")}</small></div><small class="muted">${when(c.lastAt)}</small></div>`;
+        })
+        .join("")
+    : `<p class="muted small">Hali suhbat yo'q. Bot yoqilgach, izoh yozganlar shu yerda ko'rinadi.</p>`;
+}
+
+const KIND = { komment: "💬", direct: "✉️", lid: "✅", xato: "⚠️", sozlama: "⚙️", "o'chiq": "⏸" };
+function renderLog(list) {
+  $("#igLog").innerHTML = list.length
+    ? list.map((l) => `<div class="ig-log ${l.kind === "xato" ? "bad" : ""}"><small class="muted">${when(l.at)}</small> ${KIND[l.kind] || "•"} ${esc(l.text)}</div>`).join("")
+    : `<p class="muted small">Jurnal bo'sh.</p>`;
+}
+
+async function checkStatus() {
+  const box = $("#igStatus");
+  box.textContent = "Tekshirilmoqda…";
+  const r = await api("status");
+  box.innerHTML = [
+    `Token: <b>${esc(r.token || r.reason || "?")}</b>${r.username ? ` — @${esc(r.username)}` : ""}`,
+    r.subscribed !== undefined ? `Webhook obunasi: <b>${esc(r.subscribed)}</b>` : "",
+    r.savedAt ? `Token yangilangan: ${esc(r.savedAt.slice(0, 10))} (har 7 kunda o'zi yangilanadi)` : "",
+  ]
+    .filter(Boolean)
+    .join("<br>");
+}
+
+function bind() {
+  $("#igEnabled").addEventListener("change", async (e) => {
+    const on = e.target.checked;
+    if (on && !confirm("Botni yoqasizmi? ChatPlace'dagi izoh avtomatlashtirishlari o'chirilgan bo'lishi kerak, aks holda mijozga ikki marta yoziladi.")) {
+      e.target.checked = false;
+      return;
+    }
+    await saveS({ enabled: on });
+    toast(on ? "Bot yoqildi" : "Bot o'chirildi");
+  });
+
+  $("#igCheck").addEventListener("click", checkStatus);
+
+  $("#igTokenForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector("button");
+    btn.disabled = true;
+    const r = await api("saveToken", { token: e.target.token.value.trim() });
+    btn.disabled = false;
+    if (!r.ok) return toast(r.reason || "Xato", "err");
+    e.target.reset();
+    toast(`Ulandi: @${r.username}${r.subscribe === "ok" ? "" : " (obuna: " + r.subscribe + ")"}`);
+    checkStatus();
+  });
+
+  $("#igSecretForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const v = e.target.secret.value.trim();
+    if (!/^[a-f0-9]{32}$/i.test(v)) return toast("App Secret 32 belgili bo'ladi (0-9, a-f)", "err");
+    await saveS({ appSecret: v });
+    e.target.reset();
+    toast("App Secret saqlandi");
+  });
+
+  $("#igTextForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    await saveS({
+      commentReplies: f.commentReplies.value.split("\n").map((s) => s.trim()).filter(Boolean),
+      askPhone: f.askPhone.value.trim() || DEFAULTS.askPhone,
+      askAgain: f.askAgain.value.trim() || DEFAULTS.askAgain,
+      thanks: f.thanks.value.trim() || DEFAULTS.thanks,
+      known: f.known.value.trim() || DEFAULTS.known,
+      defaultDm: f.defaultDm.value.trim() || DEFAULTS.defaultDm,
+      account: f.account.value.trim().replace(/^@/, "") || DEFAULTS.account,
+      replyAll: f.replyAll.checked,
+    });
+    f.querySelector("button").blur();
+    toast("Matnlar saqlandi");
+  });
+
+  $("#igRuleForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const data = { keywords: f.keywords.value.trim(), product: f.product.value.trim(), dm: f.dm.value.trim() };
+    if (!data.keywords) return toast("Kalit so'z yozing", "err");
+    if (!data.dm) return toast("Direct xabarini yozing", "err");
+    if (f.id.value) await updateDoc(doc(db, "igRules", f.id.value), { ...data, updatedAt: serverTimestamp() });
+    else await addDoc(collection(db, "igRules"), { ...data, active: true, hits: 0, createdAt: serverTimestamp() });
+    f.reset();
+    f.id.value = "";
+    toast("Saqlandi");
+  });
+  $("#igRuleForm").addEventListener("reset", (e) => setTimeout(() => (e.target.id.value = "")));
+
+  $("#igRules").addEventListener("click", async (e) => {
+    const t = e.target;
+    if (t.id === "igSeed") {
+      t.disabled = true;
+      for (const s of SAMPLES) await addDoc(collection(db, "igRules"), { ...s, active: true, hits: 0, createdAt: serverTimestamp() });
+      return toast("Namuna qoidalar qo'shildi — matnlarini tekshirib chiqing");
+    }
+    const edit = t.dataset.igEdit;
+    if (edit) {
+      const r = rules.find((x) => x.id === edit);
+      const f = $("#igRuleForm");
+      f.id.value = r.id;
+      f.keywords.value = r.keywords || "";
+      f.product.value = r.product || "";
+      f.dm.value = r.dm || "";
+      f.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    const del = t.dataset.igDel;
+    if (del && confirm("Bu qoidani o'chirasizmi?")) await deleteDoc(doc(db, "igRules", del));
+  });
+  $("#igRules").addEventListener("change", (e) => {
+    const id = e.target.dataset.igActive;
+    if (id) updateDoc(doc(db, "igRules", id), { active: e.target.checked });
+  });
+}
+
+const fail = (sel) => (err) => {
+  console.error(err);
+  $(sel).innerHTML = `<p class="danger small">O'qib bo'lmadi. Firebase → Firestore → Rules bo'limiga yangi <code>firestore.rules</code> faylini qo'yib, "Publish" bosing.</p>`;
+};
+
+async function start() {
+  unsub.forEach((u) => u());
+  // Birinchi marta: standart matnlar va Meta uchun maxfiy verify token
+  try {
+    const snap = await getDoc(doc(db, "crmSettings", "igbot"));
+    const cur = snap.exists() ? snap.data() : {};
+    if (!cur.verifyToken) await saveS({ ...DEFAULTS, ...cur, verifyToken: "furnipart-" + crypto.randomUUID().slice(0, 13) });
+  } catch (e) {
+    console.error(e);
+  }
+  unsub = [
+    onSnapshot(doc(db, "crmSettings", "igbot"), (d) => {
+      S = { ...DEFAULTS, ...(d.data() || {}) };
+      renderSettings();
+    }),
+    onSnapshot(
+      query(collection(db, "igRules"), orderBy("createdAt", "asc")),
+      (snap) => {
+        rules = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderRules();
+      },
+      fail("#igRules")
+    ),
+    onSnapshot(query(collection(db, "igConvos"), orderBy("lastAt", "desc"), limit(30)), (snap) => renderConvos(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), fail("#igConvos")),
+    onSnapshot(query(collection(db, "igLog"), orderBy("at", "desc"), limit(40)), (snap) => renderLog(snap.docs.map((d) => d.data())), fail("#igLog")),
+  ];
+}
+
+let bound = false;
+onAuthStateChanged(auth, (user) => {
+  if (user && ADMIN_UIDS.includes(user.uid)) {
+    if (!bound) {
+      bind();
+      bound = true;
+    }
+    start();
+  } else {
+    unsub.forEach((u) => u());
+    unsub = [];
+  }
+});

@@ -6,6 +6,7 @@ FURNIPART premium — mebel furnitura, divan va matraslar internet-do'koni.
 - `admin.html` — admin panel (`/admin`): CRM (hisobot, lidlar, mijozlar, sotuvlar), mahsulotlar, buyurtmalar, Excel import, zaxira
 - `js/crm.js` — CRM bo'limi (Firestore: `crmLeads`, `crmClients`, `crmSales`, `crmSettings`)
 - `api/notify.js` — yangi buyurtmani Telegram'ga yuboradi
+- `api/ig.js` + `js/igbot-admin.js` — 🤖 Instagram bot: izoh → Direct → raqam → CRM lid (sozlash: admin → "Instagram bot")
 - `firestore.rules` — baza himoyasi
 
 Build kerak emas: oddiy HTML + JavaScript, Firebase CDN orqali ulanadi.

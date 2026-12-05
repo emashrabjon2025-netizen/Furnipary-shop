@@ -108,6 +108,12 @@ service cloud.firestore {
       allow read: if request.auth != null && request.auth.uid == uid;
     }
 
+    // 🤖 Instagram bot — faqat admin (server admin akkaunti orqali yozadi)
+    match /igRules/{id} { allow read, write: if isAdmin(); }
+    match /igConvos/{id} { allow read, write: if isAdmin(); }
+    match /igLog/{id} { allow read, write: if isAdmin(); }
+    match /igSeen/{id} { allow read, write: if isAdmin(); }
+
     // Sayt: chat, bildirishnoma obunalari va navbati — faqat admin (mijozlar server orqali yozadi)
     match /siteChats/{id} { allow read, write: if isAdmin(); }
     match /pushSubs/{id} { allow read, write: if isAdmin(); }
