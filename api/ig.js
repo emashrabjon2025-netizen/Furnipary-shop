@@ -15,7 +15,10 @@ const { addLead, getOne, put, patch, create, list, today, esc, tg, clip, fs } = 
 
 const API_KEY = "AIzaSyDrbB7ppT6vSccAl1CLMdVhcmzg7Tyj1zU";
 const ADMIN_UID = "B3O0Gn3vA3al6kmBZw5porxAEXC3";
-const GRAPH = "https://graph.instagram.com/v24.0";
+// Ikki xil ulanish: "Instagram login" tokeni (IGAA… → graph.instagram.com, 60 kunlik)
+// va yangi ilovalardagi "Unified login" tizim foydalanuvchisi tokeni (→ graph.facebook.com, muddatsiz)
+const isIgToken = (t) => /^IG/.test(String(t || ""));
+const hostFor = (t) => (isIgToken(t) ? "https://graph.instagram.com/v24.0" : "https://graph.facebook.com/v24.0");
 
 const DEFAULTS = {
   enabled: false,
@@ -99,7 +102,7 @@ async function settings() {
 
 // ---------- Instagram API ----------
 async function graph(path, token, { method = "GET", json } = {}) {
-  const r = await fetch(`${GRAPH}/${path}`, {
+  const r = await fetch(`${hostFor(token)}/${path}`, {
     method,
     headers: { Authorization: `Bearer ${token}`, ...(json ? { "Content-Type": "application/json" } : {}) },
     body: json ? JSON.stringify(json) : undefined,
@@ -123,7 +126,7 @@ async function getToken() {
   const t = (await getOne("crmSettings", "igtoken")) || {};
   if (!t.token) return process.env.IG_ACCESS_TOKEN || "";
   const age = Date.now() - Date.parse(t.refreshedAt || t.savedAt || 0);
-  if (age > 7 * 864e5) {
+  if (isIgToken(t.token) && age > 7 * 864e5) {
     try {
       return await refreshToken(t.token);
     } catch (e) {
@@ -132,6 +135,22 @@ async function getToken() {
   }
   return t.token;
 }
+
+// Token qaysi Instagram akkauntga tegishli: { id, username }
+async function whichAccount(token) {
+  if (isIgToken(token)) {
+    const me = await graph("me?fields=user_id,username", token);
+    return { id: String(me.user_id || me.id || ""), username: me.username || "" };
+  }
+  const j = await graph("me/assigned_instagram_accounts?fields=id,username", token);
+  const a = (j.data || [])[0];
+  if (!a) throw new Error("tokenga Instagram akkaunt biriktirilmagan (Meta'da Add account → Generate token)");
+  let username = a.username || "";
+  if (!username) username = (await graph(`${a.id}?fields=username`, token).catch(() => ({}))).username || "";
+  return { id: String(a.id), username };
+}
+const subscribe = (acc, token) =>
+  graph(`${isIgToken(token) ? "me" : acc.id}/subscribed_apps?subscribed_fields=comments,messages`, token, { method: "POST" });
 
 const replyComment = (cid, text, token) => graph(`${cid}/replies?message=${encodeURIComponent(text)}`, token, { method: "POST" });
 const privateReply = (igId, cid, text, token) => graph(`${igId}/messages`, token, { method: "POST", json: { recipient: { comment_id: cid }, message: { text } } });
@@ -302,15 +321,15 @@ async function adminAction(a, res) {
     if (token.length < 20) return res.status(400).json({ ok: false, reason: "token juda qisqa" });
     let me;
     try {
-      me = await graph("me?fields=user_id,username", token);
+      me = await whichAccount(token);
     } catch (e) {
       return res.status(400).json({ ok: false, reason: "Token ishlamadi: " + e.message });
     }
     const now = new Date().toISOString();
-    await put("crmSettings", "igtoken", { token, savedAt: now, refreshedAt: now, username: me.username || "", userId: String(me.user_id || "") }, false);
+    await put("crmSettings", "igtoken", { token, savedAt: now, refreshedAt: now, username: me.username, userId: me.id, kind: isIgToken(token) ? "instagram" : "unified" }, false);
     let sub = "ok";
     try {
-      await graph("me/subscribed_apps?subscribed_fields=comments,messages", token, { method: "POST" });
+      await subscribe(me, token);
     } catch (e) {
       sub = e.message;
     }
@@ -321,6 +340,7 @@ async function adminAction(a, res) {
   if (a.action === "refresh") {
     const t = (await getOne("crmSettings", "igtoken")) || {};
     if (!t.token) return res.status(400).json({ ok: false, reason: "avval tokenni saqlang" });
+    if (!isIgToken(t.token)) return res.status(200).json({ ok: true, note: "bu token muddatsiz, yangilash shart emas" });
     try {
       await refreshToken(t.token);
       return res.status(200).json({ ok: true });
@@ -339,11 +359,11 @@ async function adminAction(a, res) {
     out.token = "yo'q";
   } else {
     try {
-      const me = await graph("me?fields=user_id,username", token);
-      out.token = "ishlayapti";
+      const me = await whichAccount(token);
+      out.token = isIgToken(token) ? "ishlayapti (60 kunlik, o'zi yangilanadi)" : "ishlayapti (muddatsiz)";
       out.username = me.username;
       try {
-        const s = await graph("me/subscribed_apps", token);
+        const s = await graph(`${isIgToken(token) ? "me" : me.id}/subscribed_apps`, token);
         out.subscribed = ((s.data && s.data[0] && s.data[0].subscribed_fields) || []).join(", ") || "yo'q";
       } catch (e) {
         out.subscribed = "tekshirib bo'lmadi: " + e.message;

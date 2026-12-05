@@ -122,7 +122,7 @@ async function checkStatus() {
   box.innerHTML = [
     `Token: <b>${esc(r.token || r.reason || "?")}</b>${r.username ? ` — @${esc(r.username)}` : ""}`,
     r.subscribed !== undefined ? `Webhook obunasi: <b>${esc(r.subscribed)}</b>` : "",
-    r.savedAt ? `Token yangilangan: ${esc(r.savedAt.slice(0, 10))} (har 7 kunda o'zi yangilanadi)` : "",
+    r.savedAt ? `Token saqlangan: ${esc(r.savedAt.slice(0, 10))}` : "",
   ]
     .filter(Boolean)
     .join("<br>");
