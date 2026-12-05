@@ -312,8 +312,18 @@ function bindClients() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: f.email.value.trim(), password: f.password.value, returnSecureToken: false }),
       });
-      const j = await r.json();
-      if (!j.localId) throw new Error(j.error && j.error.message === "EMAIL_EXISTS" ? "Bu email band — boshqa email yozing" : (j.error && j.error.message) || "Foydalanuvchi ochilmadi");
+      let j = await r.json();
+      // Avvalgi urinishda login ochilib, panel saqlanmay qolgan bo'lsa — o'sha email+parol bilan topamiz
+      if (!j.localId && j.error && j.error.message === "EMAIL_EXISTS") {
+        const r2 = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${firebaseConfig.apiKey}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: f.email.value.trim(), password: f.password.value, returnSecureToken: false }),
+        });
+        j = await r2.json();
+        if (!j.localId) throw new Error("Bu email band, parol mos kelmadi — boshqa email yozing");
+      }
+      if (!j.localId) throw new Error((j.error && j.error.message) || "Foydalanuvchi ochilmadi");
       await setDoc(doc(db, "igBots", j.localId), { ...CLIENT_DEFAULTS, name: f.name.value.trim(), email: f.email.value.trim(), active: true, enabled: false, createdAt: serverTimestamp() });
       alert(`Bot paneli ochildi.\n\nKirish: furnipart-shop.vercel.app/igbot\nEmail: ${f.email.value.trim()}\nParol: ${f.password.value}\n\nShu ma'lumotni akkaunt egasiga yuboring.`);
       f.reset();
