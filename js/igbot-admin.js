@@ -1,6 +1,6 @@
 // Admin: 🤖 Instagram bot (izoh → Direct → raqam → CRM). Server qismi: api/ig.js
 import { ADMIN_UIDS } from "./config.js";
-import { toast } from "./util.js";
+import { toast, compressImage } from "./util.js";
 import { db, auth, collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp, onAuthStateChanged } from "./firebase.js";
 import { limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -51,8 +51,24 @@ const SAMPLES = [
 ];
 
 let S = { ...DEFAULTS };
+let formImg = null; // null — o'zgarmadi, "" — olib tashlandi, "data:..." — yangi rasm
+let formImgOld = "";
 let rules = [];
 let unsub = [];
+
+// Forma ichidagi rasm ko'rinishi; initial=true — bazadagi holat (o'zgarish emas)
+function setPreview(url, initial = false) {
+  if (initial) {
+    formImg = null;
+    formImgOld = url;
+  } else formImg = url;
+  const show = initial ? url : url;
+  const img = $("#igImgPrev");
+  img.hidden = !show;
+  if (show) img.src = show;
+  else img.removeAttribute("src");
+  $("#igImgDel").hidden = !show;
+}
 
 async function api(action, extra = {}) {
   const idToken = await auth.currentUser.getIdToken();
@@ -83,6 +99,7 @@ function renderRules() {
         .map(
           (r) => `<div class="ig-rule ${r.active === false ? "off" : ""}">
           <div class="ig-rule-top"><b>${esc(r.keywords)}</b><span class="pill">${Number(r.hits) || 0} marta</span></div>
+          ${r.img ? `<div><img class="ig-rule-img" src="${r.img}" alt="" /><span class="pill ok">🖼 rasmli karta</span> <small class="muted">${esc(r.cardTitle || r.product || "")}</small></div>` : ""}
           ${r.product ? `<span class="pill type">${esc(r.product)}</span>` : ""}
           <p class="small muted">${esc(r.dm).slice(0, 160)}</p>
           <div class="btn-row">
@@ -184,16 +201,41 @@ function bind() {
   $("#igRuleForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target;
-    const data = { keywords: f.keywords.value.trim(), product: f.product.value.trim(), dm: f.dm.value.trim() };
+    const data = {
+      keywords: f.keywords.value.trim(),
+      product: f.product.value.trim(),
+      dm: f.dm.value.trim(),
+      cardTitle: f.cardTitle.value.trim(),
+      cardText: f.cardText.value.trim(),
+      btn: f.btn.value.trim(),
+      link: f.link.value.trim(),
+    };
+    if (formImg !== null) Object.assign(data, { img: formImg, imgV: Date.now() });
     if (!data.keywords) return toast("Kalit so'z yozing", "err");
     if (!data.dm) return toast("Direct xabarini yozing", "err");
     if (f.id.value) await updateDoc(doc(db, "igRules", f.id.value), { ...data, updatedAt: serverTimestamp() });
     else await addDoc(collection(db, "igRules"), { ...data, active: true, hits: 0, createdAt: serverTimestamp() });
     f.reset();
     f.id.value = "";
+    setPreview("", true);
     toast("Saqlandi");
   });
-  $("#igRuleForm").addEventListener("reset", (e) => setTimeout(() => (e.target.id.value = "")));
+  $("#igRuleForm").addEventListener("reset", (e) => setTimeout(() => ((e.target.id.value = ""), setPreview("", true))));
+
+  $("#igImgFile").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      let url = await compressImage(file, 1080, 0.82);
+      if (url.length > 700000) url = await compressImage(file, 800, 0.72);
+      setPreview(url);
+      toast("Rasm tayyor — \"Saqlash\" ni bosing");
+    } catch (err) {
+      toast(err.message, "err");
+    }
+  });
+  $("#igImgDel").addEventListener("click", () => setPreview(""));
 
   $("#igRules").addEventListener("click", async (e) => {
     const t = e.target;
@@ -210,6 +252,11 @@ function bind() {
       f.keywords.value = r.keywords || "";
       f.product.value = r.product || "";
       f.dm.value = r.dm || "";
+      f.cardTitle.value = r.cardTitle || "";
+      f.cardText.value = r.cardText || "";
+      f.btn.value = r.btn || "";
+      f.link.value = r.link || "";
+      setPreview(r.img || "", true);
       f.scrollIntoView({ behavior: "smooth", block: "center" });
     }
     const del = t.dataset.igDel;

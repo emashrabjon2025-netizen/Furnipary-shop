@@ -7,7 +7,7 @@
   <title>Admin — FURNIPART</title>
   <link rel="icon" href="img/logo.png" />
   <link rel="stylesheet" href="css/style.css" />
-  <link rel="stylesheet" href="css/admin.css?v=4" />
+  <link rel="stylesheet" href="css/admin.css?v=5" />
   <link rel="manifest" href="/manifest-admin.webmanifest" />
   <link rel="apple-touch-icon" href="/img/app-admin-180.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -263,6 +263,23 @@
             <label>Mahsulot (CRM'ga yoziladi)<input name="product" maxlength="120" placeholder="Ortopedik matras" /></label>
             <label>Direct'ga yuboriladigan xabar<textarea name="dm" rows="4" maxlength="900" placeholder="Assalomu alaykum! …"></textarea></label>
             <p class="muted small">Xabar oxiriga raqam so'rash matni o'zi qo'shiladi.</p>
+            <fieldset class="ig-card-box">
+              <legend>🖼 Rasmli karta (ixtiyoriy)</legend>
+              <p class="muted small">Rasm qo'ysangiz, izoh yozganga avval rasm, sarlavha va <b>"Batafsil ma'lumot"</b> tugmasi bor karta boradi. Mijoz tugmani bossa yoki biror narsa yozsa — yuqoridagi xabar va raqam so'rash yuboriladi.</p>
+              <div class="ig-img-pick">
+                <img id="igImgPrev" alt="" hidden />
+                <div class="btn-row">
+                  <label class="btn btn-line btn-sm">📷 Rasm tanlash<input type="file" id="igImgFile" accept="image/*" hidden /></label>
+                  <button type="button" class="btn btn-red btn-sm" id="igImgDel" hidden>Rasmni olib tashlash</button>
+                </div>
+              </div>
+              <label>Karta sarlavhasi (80 belgigacha)<input name="cardTitle" maxlength="80" placeholder="Ortopedik matras — 5 yil kafolat" /></label>
+              <label>Karta ostidagi qisqa matn (80 belgigacha)<input name="cardText" maxlength="80" placeholder="O'zbekiston bo'ylab dastavka bor" /></label>
+              <div class="two">
+                <label>Tugma matni (20 belgigacha)<input name="btn" maxlength="20" placeholder="Batafsil ma'lumot" /></label>
+                <label>Sayt havolasi (ixtiyoriy)<input name="link" type="url" maxlength="300" placeholder="https://furnipart-shop.vercel.app/?k=matras" /></label>
+              </div>
+            </fieldset>
             <div class="btn-row"><button class="btn btn-yellow" type="submit">Saqlash</button><button class="btn btn-line" type="reset">Tozalash</button></div>
           </form>
         </div>
@@ -607,7 +624,7 @@
   <script type="module" src="js/admin.js?v=10"></script>
   <script type="module" src="js/crm.js?v=41"></script>
   <script type="module" src="js/sitechat-admin.js?v=2"></script>
-  <script type="module" src="js/igbot-admin.js?v=5"></script>
+  <script type="module" src="js/igbot-admin.js?v=6"></script>
   <script type="module" src="js/operators-admin.js?v=7"></script>
   <script type="module" src="js/delivery-report.js?v=3"></script>
   <script type="module" src="js/matras-report.js?v=1"></script>

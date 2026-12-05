@@ -177,7 +177,27 @@ async function whichAccount(token) {
   return { id: String(a.id), username };
 }
 const subscribe = (acc, token) =>
-  graph(`${isIgToken(token) ? "me" : acc.id}/subscribed_apps?subscribed_fields=comments,messages`, token, { method: "POST" });
+  graph(`${isIgToken(token) ? "me" : acc.id}/subscribed_apps?subscribed_fields=comments,messages,messaging_postbacks`, token, { method: "POST" });
+
+// ---------- rasmli karta ----------
+const SITE = "https://furnipart-shop.vercel.app";
+const imgUrl = (r) => `${SITE}/api/ig?img=${encodeURIComponent(r.id)}&v=${r.imgV || 0}`;
+const cut = (t, n) => {
+  t = String(t || "").replace(/\s+/g, " ").trim();
+  return t.length > n ? t.slice(0, n - 1).trim() + "…" : t;
+};
+// Generic template: rasm + sarlavha + qisqa matn + tugmalar (Instagram cheklovi: 80 belgi, 3 tugma, tugma matni 20 belgi)
+function card(rule, withInfoBtn) {
+  const buttons = [];
+  if (withInfoBtn) buttons.push({ type: "postback", title: cut(rule.btn || "Batafsil ma'lumot", 20), payload: "INFO:" + rule.id });
+  if (/^https?:\/\//.test(rule.link || "")) buttons.push({ type: "web_url", title: cut(rule.linkBtn || "Saytda ko'rish", 20), url: rule.link });
+  const el = { title: cut(rule.cardTitle || rule.product || "FURNIPART", 80), image_url: imgUrl(rule) };
+  const sub = cut(rule.cardText || "", 80);
+  if (sub) el.subtitle = sub;
+  if (buttons.length) el.buttons = buttons;
+  return { attachment: { type: "template", payload: { template_type: "generic", elements: [el] } } };
+}
+const sendMsg = (igId, recipient, message, token) => graph(`${igId}/messages`, token, { method: "POST", json: { recipient, message } });
 
 const replyComment = (cid, text, token) => graph(`${cid}/replies?message=${encodeURIComponent(text)}`, token, { method: "POST" });
 const privateReply = (igId, cid, text, token) => graph(`${igId}/messages`, token, { method: "POST", json: { recipient: { comment_id: cid }, message: { text } } });
@@ -218,36 +238,73 @@ async function onComment(igId, v, S, token, rules) {
 
   let dm = rule.dm || S.defaultDm;
   let asked = false;
-  if (convo.phone) dm += "\n\n" + S.known;
-  else if (convo.askedOn !== today()) {
-    dm += "\n\n" + S.askPhone;
-    asked = true;
+  let sent = false;
+  let viaCard = false;
+  // Rasm qo'yilgan bo'lsa — avval rasmli karta ("Batafsil ma'lumot" tugmasi bilan).
+  // Tugma bosilganda (yoki mijoz biror narsa yozganda) to'liq matn + raqam so'rash yuboriladi.
+  if (rule.img && rule.id) {
+    await sendMsg(igId, { comment_id: cid }, card(rule, true), token)
+      .then(() => (sent = viaCard = true))
+      .catch((e) => errs.push("rasmli karta: " + e.message + " — oddiy matn yuborildi"));
   }
-  let sent = true;
-  await privateReply(igId, cid, dm, token).catch((e) => {
-    sent = false;
-    errs.push("Direct: " + e.message);
-  });
+  if (!sent) {
+    if (convo.phone) dm += "\n\n" + S.known;
+    else if (convo.askedOn !== today()) {
+      dm += "\n\n" + S.askPhone;
+      asked = true;
+    }
+    sent = true;
+    await privateReply(igId, cid, dm, token).catch((e) => {
+      sent = false;
+      errs.push("Direct: " + e.message);
+    });
+  }
 
   await put("igConvos", String(from.id), {
     username: from.username || convo.username || "",
     product: rule.product || convo.product || "",
     ruleId: rule.id || "",
-    step: convo.phone ? "done" : "ask_phone",
+    step: viaCard ? "card" : convo.phone ? "done" : "ask_phone",
     ...(asked ? { askedOn: today(), asks: (Number(convo.asks) || 0) + 1 } : {}),
     lastText: clip(text, 300),
     lastAt: Date.now(),
     via: "komment",
   });
   if (rule.id) await patch("igRules", rule.id, { hits: fs.increment(1) }).catch(() => {});
-  await log(errs.length ? "xato" : "komment", `@${from.username || "?"}: "${text}" → ${rule.product || "umumiy"}${sent ? ", Direct yuborildi" : ""}${errs.length ? " · " + errs.join(" · ") : ""}`);
+  await log(errs.length ? "xato" : "komment", `@${from.username || "?"}: "${text}" → ${rule.product || "umumiy"}${sent ? (viaCard ? ", rasmli karta yuborildi" : ", Direct yuborildi") : ""}${errs.length ? " · " + errs.join(" · ") : ""}`);
 }
 
 // ---------- Direct ----------
+// Karta tugmasi bosildi yoki mijoz kartadan keyin yozdi — to'liq matn + raqam so'rash
+async function sendDetails(igId, sid, convo, rule, S, token, why) {
+  const ask = !convo.phone && convo.askedOn !== today();
+  const text = (rule.dm || S.defaultDm) + (convo.phone ? "\n\n" + S.known : ask ? "\n\n" + S.askPhone : "");
+  await sendDm(igId, sid, text, token).catch((e) => log("xato", "Batafsil xabar: " + e.message));
+  await put("igConvos", sid, {
+    step: convo.phone ? "done" : "ask_phone",
+    ...(ask ? { askedOn: today(), asks: (Number(convo.asks) || 0) + 1 } : {}),
+    lastAt: Date.now(),
+  });
+  return log("direct", `@${convo.username || sid}: ${why} → ${rule.product || "umumiy"} ma'lumoti yuborildi`);
+}
+
 async function onMessage(igId, m, S, token, rules) {
   const sid = String((m.sender && m.sender.id) || "");
   const msg = m.message || {};
+  const pb = m.postback;
   if (!sid || sid === igId || msg.is_echo || msg.is_deleted) return;
+
+  if (pb) {
+    if (pb.mid && (await seen("p" + pb.mid))) return;
+    const id = String(pb.payload || "").replace(/^INFO:/, "");
+    const convo = (await getOne("igConvos", sid)) || {};
+    const rule = rules.find((r) => r.id === id) || rules.find((r) => r.id === convo.ruleId);
+    if (!rule) return;
+    if (!convo.username) convo.username = await username(sid, token);
+    await put("igConvos", sid, { username: convo.username || "", product: rule.product || convo.product || "", ruleId: rule.id });
+    return sendDetails(igId, sid, convo, rule, S, token, `"${pb.title || "Batafsil"}" tugmasini bosdi`);
+  }
+
   const text = msg.text || "";
   if (!text) return;
   if (msg.mid && (await seen("m" + msg.mid))) return;
@@ -274,6 +331,13 @@ async function onMessage(igId, m, S, token, rules) {
     return log("lid", `${uname ? "@" + uname : sid}: ${phone}${product ? " · " + product : ""} → CRM${r.operator ? " (" + r.operator + ")" : ""}`);
   }
 
+  // Karta yuborilgan, mijoz tugmani bosmay yozdi — to'liq ma'lumotni yuboramiz
+  if (convo && convo.step === "card") {
+    const rule = rules.find((r) => r.id === convo.ruleId);
+    await put("igConvos", sid, { lastText: clip(text, 300) });
+    if (rule) return sendDetails(igId, sid, convo, rule, S, token, `"${text}" deb yozdi`);
+  }
+
   // Raqam kutilyapti, lekin kelmadi — kuniga ko'pi bilan 1 marta, jami 2 martagacha qayta so'raymiz
   if (convo && convo.step === "ask_phone") {
     const can = convo.askedOn !== today() && (Number(convo.asks) || 0) < 2;
@@ -287,6 +351,7 @@ async function onMessage(igId, m, S, token, rules) {
   if (rule && !(convo && convo.phone)) {
     const ask = !(convo && convo.askedOn === today());
     const dm = (rule.dm || S.defaultDm) + (ask ? "\n\n" + S.askPhone : "");
+    if (rule.img && rule.id) await sendMsg(igId, { id: sid }, card(rule, false), token).catch((e) => log("xato", "Rasmli karta: " + e.message));
     await sendDm(igId, sid, dm, token).catch((e) => log("xato", "Direct: " + e.message));
     const uname = (convo && convo.username) || (await username(sid, token));
     await put("igConvos", sid, {
@@ -391,7 +456,12 @@ async function adminAction(a, res) {
       out.username = me.username;
       try {
         const s = await graph(`${isIgToken(token) ? "me" : me.id}/subscribed_apps`, token);
-        out.subscribed = ((s.data && s.data[0] && s.data[0].subscribed_fields) || []).join(", ") || "yo'q";
+        let f = (s.data && s.data[0] && s.data[0].subscribed_fields) || [];
+        if (!f.includes("messaging_postbacks")) {
+          await subscribe(me, token).catch(() => {});
+          f = ((await graph(`${isIgToken(token) ? "me" : me.id}/subscribed_apps`, token).catch(() => ({}))).data || [{}])[0].subscribed_fields || f;
+        }
+        out.subscribed = f.join(", ") || "yo'q";
       } catch (e) {
         out.subscribed = "tekshirib bo'lmadi: " + e.message;
       }
@@ -415,6 +485,14 @@ module.exports = async (req, res) => {
       if (want && q["hub.verify_token"] === want) return res.status(200).send(String(q["hub.challenge"] || ""));
       await log("xato", "Webhook tasdiqlanmadi: Verify token mos kelmadi");
       return res.status(403).send("verify token noto'g'ri");
+    }
+    if (q.img) {
+      const r = await getOne("igRules", String(q.img)).catch(() => null);
+      const m = r && /^data:(image\/[a-z]+);base64,(.+)$/.exec(r.img || "");
+      if (!m) return res.status(404).send("rasm yo'q");
+      res.setHeader("Content-Type", m[1]);
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      return res.status(200).send(Buffer.from(m[2], "base64"));
     }
     return res.status(200).json({ ok: true, bot: "FURNIPART Instagram bot" });
   }

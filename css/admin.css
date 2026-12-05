@@ -289,3 +289,8 @@ button.pill { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-w
 .ig-row a { font-weight: 700; color: var(--ink); }
 .ig-log { font-size: 13px; border-bottom: 1px solid var(--line); padding: 5px 0; word-break: break-word; }
 .ig-log.bad { color: var(--red); }
+.ig-card-box { border: 1px dashed var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.ig-card-box legend { font-weight: 700; font-size: 14px; padding: 0 4px; }
+.ig-img-pick { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.ig-img-pick img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; background: #f1efe9; }
+.ig-rule-img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; float: right; margin-left: 8px; }
