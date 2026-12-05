@@ -316,7 +316,8 @@
   "slot": "kunduz",
   "date": "2026-11-28",
   "sent_at": "2026-11-28T23:02+05:00",
-  "question": "😴 Yaxshi uxlashingizga nima xalaqit beradi?"
+  "question": "😴 Yaxshi uxlashingizga nima xalaqit beradi?",
+  "reported": "2026-12-05T23:42+05:00"
  },
  {
   "message_id": 15319,
@@ -394,5 +395,12 @@
   "date": "2026-12-05",
   "sent_at": "2026-12-05T17:47+05:00",
   "question": "🌙 Siz kechasi necha soat uxlaysiz?"
+ },
+ {
+  "message_id": 15390,
+  "slot": "kunduz",
+  "date": "2026-12-05",
+  "sent_at": "2026-12-05T23:42+05:00",
+  "question": "🚚 Mebel sotib olganingizda siz uchun eng katta bosh og'riq nima?"
  }
 ]
