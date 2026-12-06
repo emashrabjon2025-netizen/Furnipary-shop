@@ -51,6 +51,22 @@ const PANEL_URL = "https://furnipart-shop.vercel.app/igbot";
 
 // ---------- yordamchilar ----------
 const norm = (s) => String(s || "").toLowerCase().replace(/[ʻʼ'`’‘"]/g, "").replace(/\s+/g, " ").trim();
+
+// Kalit so'zni solishtirish uchun "yumshoq" shakl: kirill → lotin, q≈k, x≈h, o'≈o, g'≈g,
+// belgilar olib tashlanadi. Shunda "paqir", "Paqir", "Пакир", "пакыр", "PAQIR!" — bir xil.
+const CYR = { а: "a", б: "b", в: "v", г: "g", ғ: "g", д: "d", е: "e", ё: "yo", ж: "j", з: "z", и: "i", й: "y", к: "k", қ: "k", л: "l", м: "m", н: "n", о: "o", ў: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "h", ҳ: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sh", ъ: "", ы: "i", ь: "", э: "e", ю: "yu", я: "ya" };
+const fold = (s) =>
+  " " +
+  String(s || "")
+    .toLowerCase()
+    .replace(/[а-яёғқўҳ]/g, (c) => CYR[c] ?? c)
+    .replace(/[ʻʼ'`’‘"]/g, "")
+    .replace(/q/g, "k")
+    .replace(/x/g, "h")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim() +
+  " ";
 // Izoh ostidagi javoblar: "koloda" usuli — ro'yxatdagi har bir variant bir marta ishlatilmaguncha
 // takrorlanmaydi, yangi aylanish oldingi oxirgi javob bilan boshlanmaydi (Instagram spam deb bilmasin)
 async function pickReply(list, bot) {
@@ -115,14 +131,19 @@ function findPhone(text) {
 }
 
 // Eng uzun mos kelgan kalit so'zli qoida (aniqrog'i) tanlanadi; "*" — har qanday izoh
+// So'z boshidan mos kelishi kerak: "matras" → "matrasni", "matras narxi" ✓; lekin "qir" → "paqir" ✗
 function matchRule(text, rules) {
-  const t = norm(text);
+  const t = fold(text);
   let best = null;
   let bestLen = -1;
   for (const r of rules) {
-    for (const k of String(r.keywords || "").split(",").map(norm).filter(Boolean)) {
-      const len = k === "*" ? 0 : k.length;
-      if ((k === "*" || t.includes(k)) && len > bestLen) {
+    for (const raw of String(r.keywords || "").split(",").map((x) => x.trim()).filter(Boolean)) {
+      const star = raw === "*";
+      const k = star ? "" : fold(raw).trim();
+      if (!star && !k) continue;
+      // Mahsulot nomi bor qoida umumiy so'zlardan ("narx", "qancha") doim ustun
+      const len = star ? 0 : k.length + (String(r.product || "").trim() ? 1000 : 0);
+      if ((star || t.includes(" " + k)) && len > bestLen) {
         best = r;
         bestLen = len;
       }
