@@ -300,3 +300,13 @@ button.pill { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-w
 .ig-hook code { word-break: break-all; }
 .ig-guide h3 { margin: 12px 0 0; font-size: 16px; }
 .ig-guide ol, .ig-guide ul { margin: 4px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+/* 📌 post bo'yicha avtomatlashtirish */
+.ig-post-sel { display: flex; gap: 10px; align-items: center; }
+.ig-post-sel img, .ig-post-badge img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; flex: none; }
+.ig-post-sel > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ig-post-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; max-height: 420px; overflow: auto; }
+.ig-post-item { display: flex; flex-direction: column; gap: 2px; text-align: left; border: 2px solid transparent; border-radius: 10px; padding: 4px; background: #f6f4ef; cursor: pointer; }
+.ig-post-item.on { border-color: #111; }
+.ig-post-item img, .ig-post-noimg { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #e9e6df; display: grid; place-items: center; font-size: 12px; }
+.ig-post-item small { font-size: 11px; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ig-post-badge { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

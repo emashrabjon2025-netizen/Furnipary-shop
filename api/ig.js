@@ -132,7 +132,17 @@ function findPhone(text) {
 
 // Eng uzun mos kelgan kalit so'zli qoida (aniqrog'i) tanlanadi; "*" — har qanday izoh
 // So'z boshidan mos kelishi kerak: "matras" → "matrasni", "matras narxi" ✓; lekin "qir" → "paqir" ✗
-function matchRule(text, rules) {
+// mediaId berilsa (izoh): avval SHU POSTGA bog'langan qoidalar, topilmasa — umumiy qoidalar.
+// Boshqa postga bog'langan qoidalar hech qachon ishlamaydi. Direct'da (mediaId yo'q) — faqat umumiy qoidalar.
+function matchRule(text, rules, mediaId) {
+  if (mediaId) {
+    const own = rules.filter((r) => r.media && String(r.media) === String(mediaId));
+    const hit = own.length ? matchIn(text, own) : null;
+    if (hit) return hit;
+  }
+  return matchIn(text, rules.filter((r) => !r.media));
+}
+function matchIn(text, rules) {
   const t = fold(text);
   let best = null;
   let bestLen = -1;
@@ -291,14 +301,17 @@ async function onComment(igId, v, S, token, rules) {
   const text = v.text || "";
   if (!cid || !from.id || String(from.id) === igId) return; // o'zimizning javoblarimiz
   if (await seen(bot + ":c" + cid)) return;
-  const rule = matchRule(text, rules) || (S.replyAll ? { id: "", product: "", dm: S.defaultDm } : null);
+  const mediaId = (v.media && v.media.id) || "";
+  const rule = matchRule(text, rules, mediaId) || (S.replyAll ? { id: "", product: "", dm: S.defaultDm } : null);
   if (!rule) return log("komment", `@${from.username || "?"}: "${text}" — kalit so'z topilmadi, javob berilmadi`, bot);
 
   const ck = convoKey(bot, from.id);
   const convo = (await getOne("igConvos", ck)) || {};
   const errs = [];
 
-  let pub = await pickReply(S.commentReplies, bot);
+  // Qoidaning o'z izoh javoblari bo'lsa — o'shalardan (o'z navbati bilan), bo'lmasa umumiy 15 ta
+  const own = Array.isArray(rule.replies) ? rule.replies.filter(Boolean) : [];
+  let pub = own.length ? await pickReply(own, `${bot}_${rule.id}`) : await pickReply(S.commentReplies, bot);
   // Izoh yozgan odamni belgilaymiz: "@nikneym lichkezga yozdim"
   if (pub && from.username && S.mention !== false) pub = `@${from.username} ${pub}`;
   if (pub) await replyComment(cid, pub, token).catch((e) => errs.push("izohga javob: " + e.message));
@@ -339,7 +352,7 @@ async function onComment(igId, v, S, token, rules) {
     via: "komment",
   });
   if (rule.id) await patch("igRules", rule.id, { hits: fs.increment(1) }).catch(() => {});
-  await log(errs.length ? "xato" : "komment", `@${from.username || "?"}: "${text}" → ${rule.product || "umumiy"}${sent ? (viaCard ? ", rasmli karta yuborildi" : ", Direct yuborildi") : ""}${errs.length ? " · " + errs.join(" · ") : ""}`, bot);
+  await log(errs.length ? "xato" : "komment", `@${from.username || "?"}: "${text}" → ${rule.product || "umumiy"}${rule.media ? " [📌 post]" : ""}${sent ? (viaCard ? ", rasmli karta yuborildi" : ", Direct yuborildi") : ""}${errs.length ? " · " + errs.join(" · ") : ""}`, bot);
 }
 
 // ---------- Direct ----------
@@ -547,6 +560,17 @@ async function adminAction(a, res) {
     return res.status(200).json({ ok: true, username: me.username, subscribe: sub });
   }
 
+  if (a.action === "media") {
+    try {
+      const t = (await getOne("crmSettings", tokDoc)) || {};
+      if (!t.token && bot === "main" && process.env.IG_ACCESS_TOKEN) t.token = process.env.IG_ACCESS_TOKEN;
+      if (!t.userId && t.token && !isIgToken(t.token)) t.userId = (await whichAccount(t.token)).id;
+      return res.status(200).json({ ok: true, items: await mediaList(t) });
+    } catch (e) {
+      return res.status(400).json({ ok: false, reason: e.message });
+    }
+  }
+
   if (a.action === "refresh") {
     const t = (await getOne("crmSettings", tokDoc)) || {};
     if (!t.token) return res.status(400).json({ ok: false, reason: "avval tokenni saqlang" });
@@ -590,6 +614,21 @@ async function adminAction(a, res) {
     }
   }
   return res.status(200).json(out);
+}
+
+// Akkauntning so'nggi postlari (panelda post tanlash uchun)
+async function mediaList(t) {
+  if (!t || !t.token) throw new Error("avval Instagram akkauntni ulang");
+  const base = isIgToken(t.token) ? "me" : t.userId;
+  const j = await graph(`${base}/media?fields=id,caption,media_type,media_product_type,thumbnail_url,media_url,permalink,timestamp&limit=30`, t.token);
+  return (j.data || []).map((m) => ({
+    id: String(m.id),
+    caption: clip(m.caption || "", 140),
+    type: m.media_product_type === "REELS" ? "Reels" : m.media_type === "CAROUSEL_ALBUM" ? "Karusel" : m.media_type === "VIDEO" ? "Video" : "Rasm",
+    thumb: m.thumbnail_url || (m.media_type !== "VIDEO" ? m.media_url : "") || "",
+    link: m.permalink || "",
+    at: m.timestamp || "",
+  }));
 }
 
 // ---------- /igbot paneli (mijoz botlari) ----------
@@ -665,6 +704,14 @@ async function clientAction(c, res) {
     await subscribe(acc, token).catch((e) => (sub = e.message));
     await log("sozlama", `O'z Meta ilovasi (${appId}) orqali @${acc.username} ulandi${sub === "ok" ? "" : " · obuna xatosi: " + sub}`, uid);
     return res.status(200).json({ ok: true, username: acc.username, subscribe: sub, callback: `${SITE}/api/ig?bot=${uid}`, verifyToken });
+  }
+
+  if (c.action === "media") {
+    try {
+      return res.status(200).json({ ok: true, items: await mediaList(await getOne("crmSettings", tokDoc)) });
+    } catch (e) {
+      return res.status(400).json({ ok: false, reason: e.message });
+    }
   }
 
   if (c.action === "disconnect") {

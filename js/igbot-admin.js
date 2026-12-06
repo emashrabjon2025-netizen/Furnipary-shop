@@ -1,6 +1,7 @@
 // Admin: 🤖 Instagram bot (izoh → Direct → raqam → CRM). Server qismi: api/ig.js
 import { ADMIN_UIDS } from "./config.js";
 import { toast, compressImage } from "./util.js";
+import { postPicker, postBadge } from "./igbot-post.js";
 import { firebaseConfig } from "./config.js";
 import { db, auth, collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp, onAuthStateChanged } from "./firebase.js";
 import { limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -52,7 +53,8 @@ const SAMPLES = [
 ];
 
 let S = { ...DEFAULTS };
-let formImg = null; // null — o'zgarmadi, "" — olib tashlandi, "data:..." — yangi rasm
+let formImg = null;
+let picker = null; // 📌 post tanlash // null — o'zgarmadi, "" — olib tashlandi, "data:..." — yangi rasm
 let formImgOld = "";
 let rules = [];
 let unsub = [];
@@ -99,7 +101,8 @@ function renderRules() {
     ? rules
         .map(
           (r) => `<div class="ig-rule ${r.active === false ? "off" : ""}">
-          <div class="ig-rule-top"><b>${esc(r.keywords)}</b><span class="pill">${Number(r.hits) || 0} marta</span></div>
+          <div class="ig-rule-top"><b>${esc(String(r.keywords || "").split(",").map((x) => x.trim()).filter((x) => x && x !== "*").join(", ") || "har qanday izoh")}</b><span class="pill">${Number(r.hits) || 0} marta</span></div>
+          ${postBadge(r)}
           ${r.img ? `<div><img class="ig-rule-img" src="${r.img}" alt="" /><span class="pill ok">🖼 rasmli karta</span> <small class="muted">${esc(r.cardTitle || r.product || "")}</small></div>` : ""}
           ${r.product ? `<span class="pill type">${esc(r.product)}</span>` : ""}
           <p class="small muted">${esc(r.dm).slice(0, 160)}</p>
@@ -199,6 +202,7 @@ function bind() {
     toast("Matnlar saqlandi");
   });
 
+  picker = postPicker($("#igRuleForm"), (action) => api(action));
   $("#igRuleForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target;
@@ -212,7 +216,8 @@ function bind() {
       link: f.link.value.trim(),
     };
     if (formImg !== null) Object.assign(data, { img: formImg, imgV: Date.now() });
-    if (!data.keywords) return toast("Kalit so'z yozing", "err");
+    picker.read(data);
+    if (!data.keywords) return toast(data.media ? "Kalit so'z yozing yoki \"har qanday izohga javob\" ni belgilang" : "Kalit so'z yozing yoki post tanlang", "err");
     if (!data.dm) return toast("Direct xabarini yozing", "err");
     if (f.id.value) await updateDoc(doc(db, "igRules", f.id.value), { ...data, updatedAt: serverTimestamp() });
     else await addDoc(collection(db, "igRules"), { ...data, active: true, hits: 0, createdAt: serverTimestamp() });
@@ -221,7 +226,7 @@ function bind() {
     setPreview("", true);
     toast("Saqlandi");
   });
-  $("#igRuleForm").addEventListener("reset", (e) => setTimeout(() => ((e.target.id.value = ""), setPreview("", true))));
+  $("#igRuleForm").addEventListener("reset", (e) => setTimeout(() => ((e.target.id.value = ""), setPreview("", true), picker.reset())));
 
   $("#igImgFile").addEventListener("change", async (e) => {
     const file = e.target.files[0];
@@ -258,6 +263,7 @@ function bind() {
       f.btn.value = r.btn || "";
       f.link.value = r.link || "";
       setPreview(r.img || "", true);
+      picker.fill(r);
       f.scrollIntoView({ behavior: "smooth", block: "center" });
     }
     const del = t.dataset.igDel;
