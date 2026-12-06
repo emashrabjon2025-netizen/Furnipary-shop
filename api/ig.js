@@ -298,7 +298,9 @@ async function onComment(igId, v, S, token, rules) {
   const convo = (await getOne("igConvos", ck)) || {};
   const errs = [];
 
-  const pub = await pickReply(S.commentReplies, bot);
+  let pub = await pickReply(S.commentReplies, bot);
+  // Izoh yozgan odamni belgilaymiz: "@nikneym lichkezga yozdim"
+  if (pub && from.username && S.mention !== false) pub = `@${from.username} ${pub}`;
   if (pub) await replyComment(cid, pub, token).catch((e) => errs.push("izohga javob: " + e.message));
 
   let dm = rule.dm || S.defaultDm;
