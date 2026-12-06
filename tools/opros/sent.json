@@ -332,7 +332,8 @@
   "slot": "kunduz",
   "date": "2026-11-29",
   "sent_at": "2026-11-29T23:37+05:00",
-  "question": "🛍 Mebel yoki matras olayotganingizda eng ko'p nimadan xavotir olasiz?"
+  "question": "🛍 Mebel yoki matras olayotganingizda eng ko'p nimadan xavotir olasiz?",
+  "reported": "2026-12-06T23:37+05:00"
  },
  {
   "message_id": 15332,
@@ -410,5 +411,12 @@
   "date": "2026-12-06",
   "sent_at": "2026-12-06T17:45+05:00",
   "question": "🛏 Sizningcha, sifatli matras necha yil xizmat qiladi?"
+ },
+ {
+  "message_id": 15399,
+  "slot": "kunduz",
+  "date": "2026-12-06",
+  "sent_at": "2026-12-06T23:37+05:00",
+  "question": "😣 Ertalab belingiz yoki bo'yningiz og'rib turadimi?"
  }
 ]
