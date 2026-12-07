@@ -3,6 +3,7 @@
 // qoidalar igRules (bot == uid), lidlar igLeads (bot == uid), jurnal igBotLogs/<uid>.
 import { db, auth, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, query, where, onSnapshot, serverTimestamp, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "./firebase.js";
 import { toast, compressImage } from "./util.js";
+import { mountAi } from "./igbot-ai.js?v=1";
 import { postPicker, postBadge } from "./igbot-post.js";
 
 // Meta ilovasi (FURNIPARTavtobot) va "Unified login" konfiguratsiyasi
@@ -110,7 +111,10 @@ async function finishConnect() {
 }
 
 // ---------- ko'rinish ----------
+let renderAi = null;
 function renderSettings() {
+  if (!renderAi) renderAi = mountAi($("#igAiBox"), { api, save: saveS });
+  renderAi(S);
   $("#igEnabled").checked = !!S.enabled;
   $("#igState").textContent = S.enabled ? "YOQILGAN" : "O'CHIQ";
   $("#igState").className = "pill " + (S.enabled ? "ok" : "late");

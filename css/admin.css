@@ -321,3 +321,13 @@ button.pill { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-w
 .ig-post-tick { position: absolute; top: 8px; right: 8px; background: #111; color: #fff; border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
 .ig-post-badge img { width: 40px; height: 40px; }
 .ig-post-pane { display: flex; flex-direction: column; gap: 8px; }
+/* 🧠 Instagram bot — AI suhbat */
+.ai-tpl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ai-test { margin-top: 14px; border-top: 1px dashed #ddd; padding-top: 12px; display: grid; gap: 8px; }
+.ai-chat { display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow-y: auto; background: #f6f4ef; border-radius: 14px; padding: 10px; }
+.ai-msg { max-width: 85%; padding: 8px 11px; border-radius: 14px; font-size: 14px; white-space: pre-wrap; }
+.ai-msg.u { align-self: flex-end; background: #111; color: #fff; border-bottom-right-radius: 4px; }
+.ai-msg.b { align-self: flex-start; background: #fff; border: 1px solid #e6e1d6; border-bottom-left-radius: 4px; }
+.ai-msg small { display: block; color: #1565c0; font-size: 11px; margin-top: 3px; }
+.ai-send { display: flex; gap: 6px; }
+.ai-send input { flex: 1; font: inherit; font-size: 16px; border: 1px solid #ddd; border-radius: 12px; padding: 9px 12px; min-width: 0; }

@@ -1,6 +1,7 @@
 // Admin: 🤖 Instagram bot (izoh → Direct → raqam → CRM). Server qismi: api/ig.js
 import { ADMIN_UIDS } from "./config.js";
 import { toast, compressImage } from "./util.js";
+import { mountAi } from "./igbot-ai.js?v=1";
 import { postPicker, postBadge } from "./igbot-post.js";
 import { firebaseConfig } from "./config.js";
 import { db, auth, collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp, onAuthStateChanged } from "./firebase.js";
@@ -81,7 +82,10 @@ async function api(action, extra = {}) {
 
 const saveS = (data) => setDoc(doc(db, "crmSettings", "igbot"), data, { merge: true });
 
+let renderAi = null;
 function renderSettings() {
+  if (!renderAi) renderAi = mountAi($("#igAiBox"), { api: (action, x = {}) => api(action, { bot: "main", ...x }), save: saveS });
+  renderAi(S);
   $("#igEnabled").checked = !!S.enabled;
   $("#igState").textContent = S.enabled ? "YOQILGAN" : "O'CHIQ";
   $("#igState").className = "pill " + (S.enabled ? "ok" : "late");

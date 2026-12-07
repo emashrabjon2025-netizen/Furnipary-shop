@@ -17,6 +17,7 @@
 
 const crypto = require("crypto");
 const { addLead, getOne, put, patch, create, list, findBy, today, esc, tg, clip, fs } = require("./_crm");
+const { chatReply, hasAi } = require("./_ai");
 
 const API_KEY = "AIzaSyDrbB7ppT6vSccAl1CLMdVhcmzg7Tyj1zU";
 const ADMIN_UID = "B3O0Gn3vA3al6kmBZw5porxAEXC3";
@@ -272,11 +273,84 @@ function card(rule, withInfoBtn) {
   if (buttons.length) el.buttons = buttons;
   return { attachment: { type: "template", payload: { template_type: "generic", elements: [el] } } };
 }
-const sendMsg = (igId, recipient, message, token) => graph(`${igId}/messages`, token, { method: "POST", json: { recipient, message } });
+// Bot yuborgan xabarlarni belgilab qo'yamiz — "echo" kelganda bot yozganmi yoki odam (egasi) yozganmi bilish uchun
+const markSent = (r) => (r && r.message_id ? put("igSeen", sha("sent:" + r.message_id), { at: Date.now() }).catch(() => {}).then(() => r) : r);
+const sendMsg = (igId, recipient, message, token) => graph(`${igId}/messages`, token, { method: "POST", json: { recipient, message } }).then(markSent);
 
 const replyComment = (cid, text, token) => graph(`${cid}/replies?message=${encodeURIComponent(text)}`, token, { method: "POST" });
-const privateReply = (igId, cid, text, token) => graph(`${igId}/messages`, token, { method: "POST", json: { recipient: { comment_id: cid }, message: { text } } });
-const sendDm = (igId, uid, text, token) => graph(`${igId}/messages`, token, { method: "POST", json: { recipient: { id: uid }, message: { text } } });
+const privateReply = (igId, cid, text, token) => graph(`${igId}/messages`, token, { method: "POST", json: { recipient: { comment_id: cid }, message: { text } } }).then(markSent);
+const sendDm = (igId, uid, text, token) => graph(`${igId}/messages`, token, { method: "POST", json: { recipient: { id: uid }, message: { text } } }).then(markSent);
+
+// ---------- 🧠 AI suhbat ----------
+const aiOn = (S) => !!(S.aiOn && hasAi());
+const HUMAN_PAUSE = 6 * 3600 * 1000; // egasi o'zi yozsa — AI 6 soat jim turadi
+const addHist = (convo, r, t) => [...((convo && convo.hist) || []), { r, t: clip(t, 600), at: Date.now() }].slice(-16);
+
+async function aiAnswer(igId, sid, text, convo, S, token, rules) {
+  const bot = S.bot;
+  const ck = convoKey(bot, sid);
+  convo = convo || {};
+  if (convo.humanAt && Date.now() - convo.humanAt < HUMAN_PAUSE) {
+    await put("igConvos", ck, { bot, lastText: clip(text, 300), lastAt: Date.now(), hist: addHist(convo, "u", text) });
+    return log("direct", `@${convo.username || sid}: "${clip(text, 80)}" → siz yozishyapsiz, AI jim`, bot);
+  }
+  if (convo.handoffAt && Date.now() - convo.handoffAt < HUMAN_PAUSE) {
+    await put("igConvos", ck, { bot, lastText: clip(text, 300), lastAt: Date.now(), hist: addHist(convo, "u", text) });
+    return log("direct", `@${convo.username || sid}: "${clip(text, 80)}" → operator kutilmoqda`, bot);
+  }
+  const uname = convo.username || (await username(sid, token));
+  // Kalit so'z bo'lsa — o'sha mahsulot ma'lumoti AI'ga kontekst bo'ladi (rasmli karta birinchi marta yuboriladi)
+  const rule = matchRule(text, rules) || rules.find((r) => r.id && r.id === convo.ruleId);
+  if (rule && rule.img && rule.id && convo.ruleId !== rule.id) await sendMsg(igId, { id: sid }, card(rule, false), token).catch(() => {});
+  let out;
+  try {
+    out = await chatReply({ S, convo, text, context: rule ? [rule.product, rule.dm].filter(Boolean).join(": ") : "" });
+  } catch (e) {
+    await log("xato", "AI: " + e.message, bot);
+    out = null;
+  }
+  if (!out || !out.reply) {
+    // AI ishlamasa — oddiy bot kabi raqam so'raymiz (kuniga 1 marta)
+    if (!convo.phone && convo.askedOn !== today()) {
+      await sendDm(igId, sid, S.askAgain, token).catch(() => {});
+      await put("igConvos", ck, { bot, username: uname, askedOn: today(), asks: (Number(convo.asks) || 0) + 1, lastText: clip(text, 300), lastAt: Date.now() });
+    }
+    return;
+  }
+  await sendDm(igId, sid, out.reply, token).catch((e) => log("xato", "AI javobi yuborilmadi: " + e.message, bot));
+  let hist = addHist(convo, "u", text);
+  hist = addHist({ hist }, "b", out.reply);
+  await put("igConvos", ck, {
+    bot,
+    username: uname,
+    ...(rule ? { product: rule.product || convo.product || "", ruleId: rule.id || convo.ruleId || "" } : {}),
+    hist,
+    aiAsks: (Number(convo.aiAsks) || 0) + (out.askedPhone ? 1 : 0),
+    ...(out.handoff ? { handoffAt: Date.now() } : {}),
+    step: convo.phone ? "done" : "ai",
+    lastText: clip(text, 300),
+    lastAt: Date.now(),
+  });
+  if (out.handoff) {
+    const msg = `🙋 <b>@${esc(S.account || "")}</b>: mijoz ${esc(uname ? "@" + uname : "")} operator so'rayapti\n💬 ${esc(clip(text, 200))}`;
+    if (bot === "main") await tg(msg).catch(() => {});
+  }
+  return log(out.handoff ? "operator" : "ai", `@${uname || sid}: "${clip(text, 80)}" → ${clip(out.reply, 120)}${out.handoff ? " · 🙋 operator kerak" : ""}`, bot);
+}
+
+// Egasi Instagram'dan o'zi yozdi (echo, lekin bot yubormagan) → shu mijoz bilan AI to'xtaydi
+async function onEcho(m, S) {
+  const msg = m.message || {};
+  const cid = String((m.recipient && m.recipient.id) || "");
+  if (!cid || !msg.mid) return;
+  if (await getOne("igSeen", sha("sent:" + msg.mid)).catch(() => null)) return; // bot o'zi yuborgan
+  await new Promise((res) => setTimeout(res, 1500)); // yuborish natijasi yozilishini kutamiz
+  if (await getOne("igSeen", sha("sent:" + msg.mid)).catch(() => null)) return;
+  const ck = convoKey(S.bot, cid);
+  const convo = (await getOne("igConvos", ck)) || {};
+  if (msg.text && (convo.hist || []).some((h) => h.r === "b" && h.t === clip(msg.text, 600))) return;
+  await put("igConvos", ck, { bot: S.bot, humanAt: Date.now(), hist: msg.text ? addHist(convo, "b", msg.text) : convo.hist || [] });
+}
 
 async function username(uid, token) {
   try {
@@ -352,6 +426,7 @@ async function onComment(igId, v, S, token, rules) {
     lastText: clip(text, 300),
     lastAt: Date.now(),
     via: "komment",
+    ...(aiOn(S) && sent && !viaCard ? { hist: addHist(addHist(convo, "u", `(postga izoh yozdi) ${text}`), "b", dm), aiAsks: (Number(convo.aiAsks) || 0) + (asked ? 1 : 0) } : {}),
   });
   if (rule.id) await patch("igRules", rule.id, { hits: fs.increment(1) }).catch(() => {});
   await log(errs.length ? "xato" : "komment", `@${from.username || "?"}: "${text}" → ${rule.product || "umumiy"}${postsOf(rule).length ? " [📌 post]" : ""}${sent ? (viaCard ? ", rasmli karta yuborildi" : ", Direct yuborildi") : ""}${errs.length ? " · " + errs.join(" · ") : ""}`, bot);
@@ -378,7 +453,8 @@ async function onMessage(igId, m, S, token, rules) {
   const sid = String((m.sender && m.sender.id) || "");
   const msg = m.message || {};
   const pb = m.postback;
-  if (!sid || sid === igId || msg.is_echo || msg.is_deleted) return;
+  if (msg.is_echo) return aiOn(S) ? onEcho(m, S) : undefined;
+  if (!sid || sid === igId || msg.is_deleted) return;
 
   if (pb) {
     if (pb.mid && (await seen(bot + ":p" + pb.mid))) return;
@@ -426,6 +502,9 @@ async function onMessage(igId, m, S, token, rules) {
     await tg(`🤖 <b>@${esc(S.account)} bot</b> raqam oldi: ${esc(uname ? "@" + uname : "mijoz")} ${esc(phone)}${product ? "\n🛏 " + esc(product) : ""}${r.repeat ? "\n🔁 qayta murojaat" : ""}${r.operator ? "\n👤 " + esc(r.operator) : ""}`).catch(() => {});
     return log("lid", `${uname ? "@" + uname : sid}: ${phone}${product ? " · " + product : ""} → CRM${r.operator ? " (" + r.operator + ")" : ""}`, bot);
   }
+
+  // 🧠 AI yoqilgan — mijoz bilan o'zi gaplashadi
+  if (aiOn(S)) return aiAnswer(igId, sid, text, convo, S, token, rules);
 
   // Karta yuborilgan, mijoz tugmani bosmay yozdi — to'liq ma'lumotni yuboramiz
   if (convo && convo.step === "card") {
@@ -530,10 +609,25 @@ async function isAdmin(idToken) {
   return !!(j.users && j.users[0] && j.users[0].localId === ADMIN_UID);
 }
 
+// Panel: AI'ni sinab ko'rish (Instagram'ga hech narsa yuborilmaydi)
+async function aiTest(bot, x, res) {
+  if (!hasAi()) return res.status(200).json({ ok: false, noKey: true, reason: "Vercel'da GEMINI_API_KEY qo'shilmagan" });
+  const S = { ...(await settings(bot)), ...(x.prompt !== undefined ? { aiPrompt: String(x.prompt || "") } : {}) };
+  const hist = (Array.isArray(x.hist) ? x.hist : []).slice(-12).map((h) => ({ r: h.r === "b" ? "b" : "u", t: clip(h.t, 600) }));
+  try {
+    const out = await chatReply({ S, convo: { hist, aiAsks: Number(x.asks) || 0 }, text: clip(x.text, 600) });
+    return res.status(200).json({ ok: true, ...out });
+  } catch (e) {
+    return res.status(200).json({ ok: false, reason: e.message });
+  }
+}
+
 async function adminAction(a, res) {
   if (!(await isAdmin(a.idToken))) return res.status(401).json({ ok: false, reason: "admin sifatida qayta kiring" });
   const bot = cleanBot(a.bot);
   const tokDoc = docOf("igtoken", bot);
+  if (a.action === "aiTest") return aiTest(bot, a, res);
+  if (a.action === "aiStatus") return res.status(200).json({ ok: true, key: hasAi() });
 
   if (a.action === "saveToken") {
     const token = String(a.token || "").trim();
@@ -651,6 +745,8 @@ async function clientAction(c, res) {
   if (!me) return res.status(403).json({ ok: false, reason: "sizga bot paneli ochilmagan" });
   if (me.active === false) return res.status(403).json({ ok: false, reason: "panelingiz vaqtincha to'xtatilgan — administratorga murojaat qiling" });
   const tokDoc = docOf("igtoken", uid);
+  if (c.action === "aiTest") return aiTest(uid, c, res);
+  if (c.action === "aiStatus") return res.status(200).json({ ok: true, key: hasAi() });
 
   // Instagram bilan kirishdan qaytgan "code" → muddatsiz token
   if (c.action === "connect") {
