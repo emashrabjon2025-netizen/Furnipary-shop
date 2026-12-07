@@ -279,7 +279,9 @@ const sendMsg = (igId, recipient, message, token) => graph(`${igId}/messages`, t
 
 const replyComment = (cid, text, token) => graph(`${cid}/replies?message=${encodeURIComponent(text)}`, token, { method: "POST" });
 const privateReply = (igId, cid, text, token) => graph(`${igId}/messages`, token, { method: "POST", json: { recipient: { comment_id: cid }, message: { text } } }).then(markSent);
-const sendDm = (igId, uid, text, token) => graph(`${igId}/messages`, token, { method: "POST", json: { recipient: { id: uid }, message: { text } } }).then(markSent);
+// Bot yuborayotgan matnni OLDINDAN belgilaymiz — echo kelganda "bot yozgan" deb tanish uchun
+const outKey = (igId, uid, text) => sha("out:" + igId + ":" + uid + ":" + String(text || "").trim());
+const sendDm = (igId, uid, text, token) => put("igSeen", outKey(igId, uid, text), { at: Date.now() }).catch(() => {}).then(() => graph(`${igId}/messages`, token, { method: "POST", json: { recipient: { id: uid }, message: { text } } })).then(markSent);
 
 // ---------- 🧠 AI suhbat ----------
 // Prays-list: dvPhotos/aicat_<bot> (faqat server o'qiydi), 5 daqiqa xotirada saqlanadi
@@ -300,7 +302,7 @@ async function aiAnswer(igId, sid, text, convo, S, token, rules) {
   const bot = S.bot;
   const ck = convoKey(bot, sid);
   convo = convo || {};
-  if (convo.humanAt && Date.now() - convo.humanAt < HUMAN_PAUSE) {
+  if (convo.ownerAt && Date.now() - convo.ownerAt < HUMAN_PAUSE) {
     await put("igConvos", ck, { bot, lastText: clip(text, 300), lastAt: Date.now(), hist: addHist(convo, "u", text) });
     return log("direct", `@${convo.username || sid}: "${clip(text, 80)}" → siz yozishyapsiz, AI jim`, bot);
   }
@@ -353,14 +355,17 @@ async function aiAnswer(igId, sid, text, convo, S, token, rules) {
 async function onEcho(m, S) {
   const msg = m.message || {};
   const cid = String((m.recipient && m.recipient.id) || "");
+  const from = String((m.sender && m.sender.id) || "");
   if (!cid || !msg.mid) return;
+  if (msg.text && (await getOne("igSeen", outKey(from, cid, msg.text)).catch(() => null))) return; // bot yozgan matn
+  if (!msg.text) return; // rasm/karta — bot yuborgan bo'lishi mumkin, e'tibor bermaymiz
   if (await getOne("igSeen", sha("sent:" + msg.mid)).catch(() => null)) return; // bot o'zi yuborgan
   await new Promise((res) => setTimeout(res, 1500)); // yuborish natijasi yozilishini kutamiz
   if (await getOne("igSeen", sha("sent:" + msg.mid)).catch(() => null)) return;
   const ck = convoKey(S.bot, cid);
   const convo = (await getOne("igConvos", ck)) || {};
   if (msg.text && (convo.hist || []).some((h) => h.r === "b" && h.t === clip(msg.text, 600))) return;
-  await put("igConvos", ck, { bot: S.bot, humanAt: Date.now(), hist: msg.text ? addHist(convo, "b", msg.text) : convo.hist || [] });
+  await put("igConvos", ck, { bot: S.bot, ownerAt: Date.now(), hist: msg.text ? addHist(convo, "b", msg.text) : convo.hist || [] });
 }
 
 async function username(uid, token) {

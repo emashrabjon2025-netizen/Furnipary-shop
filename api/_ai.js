@@ -24,6 +24,7 @@ async function gemini(parts, { system = "", json = false, temperature = 0.4, his
       generationConfig: {
         temperature,
         ...(json ? { responseMimeType: "application/json" } : {}),
+        maxOutputTokens: 2048,
         // tez javob uchun "o'ylash"ni kamaytiramiz
         ...(/^gemini-3/.test(model) ? { thinkingConfig: { thinkingLevel: "low" } } : /^gemini-2\.5-flash/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
       },
@@ -43,10 +44,18 @@ async function gemini(parts, { system = "", json = false, temperature = 0.4, his
     }
     const txt = (((j.candidates || [])[0] || {}).content || { parts: [] }).parts.filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
     if (!json) return { text: txt, model };
+    const clean = txt.replace(/^```(?:json)?\s*|\s*```$/g, "");
     try {
-      return { data: JSON.parse(txt.replace(/^```(?:json)?\s*|\s*```$/g, "")), model };
+      return { data: JSON.parse(clean), model };
     } catch (_) {
-      throw new Error("AI javobini o'qib bo'lmadi");
+      const m = clean.match(/\{[\s\S]*\}/);
+      try {
+        if (m) return { data: JSON.parse(m[0]), model };
+      } catch (_) {}
+      // JSON emas, oddiy matn qaytdi — matnni javob sifatida olamiz
+      if (clean && !/^[\[{]/.test(clean.trim())) return { data: { reply: clean.trim() }, model };
+      last = "AI javobini o'qib bo'lmadi";
+      continue; // boshqa modelni sinaymiz
     }
   }
   throw new Error(last || "AI javob bermadi");
