@@ -78,12 +78,8 @@ async function pickReply(list, bot) {
   const st = (await getOne("crmSettings", docOf("igrot", bot)).catch(() => null)) || {};
   let deck = st.sig === sig && Array.isArray(st.deck) ? st.deck.filter((i) => i < list.length) : [];
   if (!deck.length) {
+    // Ro'yxatdagi tartibda ketma-ket: 1, 2, 3 … 15, keyin yana 1 dan
     deck = list.map((_, i) => i);
-    for (let i = deck.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [deck[i], deck[j]] = [deck[j], deck[i]];
-    }
-    if (deck[0] === st.last) deck.push(deck.shift());
   }
   const i = deck.shift();
   await put("crmSettings", docOf("igrot", bot), { sig, deck, last: i }, false).catch(() => {});
@@ -973,6 +969,8 @@ module.exports = async (req, res) => {
           token: !!t.token,
           enabled: !!S.enabled,
           aiOn: !!S.aiOn,
+          replies: (S.commentReplies || []).length,
+          reply1: String((S.commentReplies || [])[0] || "").slice(0, 40),
           aiPrompt: String(S.aiPrompt || "").length,
           catalog: (cat && cat.rows && cat.rows.length) || 0,
           logs: logs.map((l) => ({ at: new Date(l.at || 0).toISOString().slice(5, 16), kind: l.kind, text: ["xato", "o'chiq", "sozlama", "ai", "operator"].includes(l.kind) ? String(l.text || "").replace(/@[\w.]+/g, "@…").slice(0, 160) : "" })),
