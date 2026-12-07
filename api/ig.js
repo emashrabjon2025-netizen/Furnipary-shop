@@ -908,7 +908,9 @@ module.exports = async (req, res) => {
           logs: logs.map((l) => ({ at: new Date(l.at || 0).toISOString().slice(5, 16), kind: l.kind, text: ["xato", "o'chiq", "sozlama", "ai", "operator"].includes(l.kind) ? String(l.text || "").replace(/@[\w.]+/g, "@…").slice(0, 160) : "" })),
         });
       }
-      return res.status(200).json({ ok: true, ai: hasAi(), bots: out });
+      const hooks = (((await getOne("dvPhotos", "igdiag").catch(() => null)) || {}).items || []).map((h) => ({ ...h, at: new Date(h.at).toISOString().slice(5, 19) }));
+      const ids = Object.fromEntries(toks.map((t) => [String(t.userId || "").slice(-6), t.username]));
+      return res.status(200).json({ ok: true, ai: hasAi(), ids, bots: out, hooks });
     }
     if (q.img) {
       const r = await getOne("igRules", String(q.img)).catch(() => null);
@@ -957,6 +959,16 @@ module.exports = async (req, res) => {
   }
   if (b.object !== "instagram") return res.status(200).json({ ok: true, skip: true });
 
+  // Tekshiruv uchun: oxirgi 25 ta webhook qisqacha (kimga, qanday turdagi hodisa) — matnsiz
+  try {
+    const sum = (b.entry || []).map((e) => ({
+      id: String(e.id || "").slice(-6),
+      c: (e.changes || []).map((c) => c.field).join(","),
+      m: (e.messaging || []).map((m) => (m.message ? (m.message.is_echo ? "echo" : "msg") : m.postback ? "pb" : m.read ? "read" : Object.keys(m).filter((k) => !["sender", "recipient", "timestamp"].includes(k)).join("+"))).join(","),
+    }));
+    const cur = (await getOne("dvPhotos", "igdiag").catch(() => null)) || {};
+    await put("dvPhotos", "igdiag", { items: [{ at: Date.now(), bot: forceBot || "", e: sum }, ...(cur.items || [])].slice(0, 25) }, false);
+  } catch (_) {}
   try {
     await handle(b, forceBot);
   } catch (e) {
