@@ -136,12 +136,14 @@ function findPhone(text) {
 // Boshqa postga bog'langan qoidalar hech qachon ishlamaydi. Direct'da (mediaId yo'q) — faqat umumiy qoidalar.
 function matchRule(text, rules, mediaId) {
   if (mediaId) {
-    const own = rules.filter((r) => r.media && String(r.media) === String(mediaId));
+    const own = rules.filter((r) => postsOf(r).includes(String(mediaId)));
     const hit = own.length ? matchIn(text, own) : null;
     if (hit) return hit;
   }
-  return matchIn(text, rules.filter((r) => !r.media));
+  return matchIn(text, rules.filter((r) => !postsOf(r).length));
 }
+// Qoidaga bog'langan postlar: yangi — medias (bir nechta), eski — media (bitta)
+const postsOf = (r) => (Array.isArray(r.medias) && r.medias.length ? r.medias.map(String) : r.media ? [String(r.media)] : []);
 function matchIn(text, rules) {
   const t = fold(text);
   let best = null;
@@ -352,7 +354,7 @@ async function onComment(igId, v, S, token, rules) {
     via: "komment",
   });
   if (rule.id) await patch("igRules", rule.id, { hits: fs.increment(1) }).catch(() => {});
-  await log(errs.length ? "xato" : "komment", `@${from.username || "?"}: "${text}" → ${rule.product || "umumiy"}${rule.media ? " [📌 post]" : ""}${sent ? (viaCard ? ", rasmli karta yuborildi" : ", Direct yuborildi") : ""}${errs.length ? " · " + errs.join(" · ") : ""}`, bot);
+  await log(errs.length ? "xato" : "komment", `@${from.username || "?"}: "${text}" → ${rule.product || "umumiy"}${postsOf(rule).length ? " [📌 post]" : ""}${sent ? (viaCard ? ", rasmli karta yuborildi" : ", Direct yuborildi") : ""}${errs.length ? " · " + errs.join(" · ") : ""}`, bot);
 }
 
 // ---------- Direct ----------

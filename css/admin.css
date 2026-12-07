@@ -310,3 +310,14 @@ button.pill { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-w
 .ig-post-item img, .ig-post-noimg { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #e9e6df; display: grid; place-items: center; font-size: 12px; }
 .ig-post-item small { font-size: 11px; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .ig-post-badge { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ig-post-sel { flex-direction: column; align-items: flex-start; }
+.ig-post-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ig-post-chip { display: inline-flex; align-items: center; gap: 6px; background: #f6f4ef; border: 1px solid var(--line); border-radius: 10px; padding: 4px 6px; max-width: 100%; }
+.ig-post-chip img, .ig-post-chip .ig-post-noimg { width: 36px; height: 36px; object-fit: cover; border-radius: 6px; flex: none; font-size: 9px; }
+.ig-post-chip small { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ig-post-chip button { border: 0; background: none; cursor: pointer; font-size: 14px; color: #a33; padding: 0 2px; }
+.ig-post-chip a { text-decoration: none; }
+.ig-post-item { position: relative; }
+.ig-post-tick { position: absolute; top: 8px; right: 8px; background: #111; color: #fff; border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+.ig-post-badge img { width: 40px; height: 40px; }
+.ig-post-pane { display: flex; flex-direction: column; gap: 8px; }
