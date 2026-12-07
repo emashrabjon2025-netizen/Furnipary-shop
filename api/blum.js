@@ -15,6 +15,7 @@
 //   POST /api/blum {op:"rate", usd}
 //   POST /api/blum {op:"ocr", image:"data:image/jpeg;base64,.."} → GEMINI_API_KEY bo'lsa chekni o'qiydi
 const { fs, db, getOne, put, del, idToken, normPhone, clip, today } = require("./_crm");
+const { gemini, hasAi } = require("./_ai");
 
 const API_KEY = "AIzaSyDrbB7ppT6vSccAl1CLMdVhcmzg7Tyj1zU";
 const ADMIN_UID = "B3O0Gn3vA3al6kmBZw5porxAEXC3";
@@ -121,43 +122,22 @@ const OCR_PROMPT = `Bu do'kon cheki (o'zbek/rus, kirill yoki lotin). Faqat JSON 
 Raqamlardagi bo'shliqlarni olib tashla (35 000 → 35000). Topilmagan maydonni 0 yoki "" qil. Hech qanday izoh yozma.`;
 
 async function ocr(image) {
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) return { ok: false, noKey: true };
+  if (!hasAi()) return { ok: false, noKey: true };
   const m = String(image || "").match(/^data:(image\/[a-z]+);base64,(.+)$/);
   if (!m) return { ok: false, reason: "rasm yo'q" };
-  const models = [process.env.GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.0-flash"].filter(Boolean);
-  let last = "";
-  for (const model of models) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: OCR_PROMPT }, { inline_data: { mime_type: m[1], data: m[2] } }] }],
-        generationConfig: { temperature: 0, responseMimeType: "application/json" },
-      }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      last = (j.error && j.error.message) || "Gemini xato " + r.status;
-      if (r.status === 404) continue;
-      return { ok: false, reason: last };
-    }
-    const txt = (((j.candidates || [])[0] || {}).content || { parts: [] }).parts.map((p) => p.text || "").join("");
-    try {
-      const data = JSON.parse(txt.replace(/^```(json)?|```$/g, "").trim());
-      return { ok: true, via: model, data: { ...data, items: cleanItems(data.items) } };
-    } catch (_) {
-      return { ok: false, reason: "javobni o'qib bo'lmadi" };
-    }
+  try {
+    const { data, model } = await gemini([{ text: OCR_PROMPT }, { inline_data: { mime_type: m[1], data: m[2] } }], { json: true, temperature: 0 });
+    return { ok: true, via: model, data: { ...data, items: cleanItems(data.items) } };
+  } catch (e) {
+    return { ok: false, reason: e.message };
   }
-  return { ok: false, reason: last };
 }
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   try {
     const q = req.query || {};
-    if (req.method === "GET" && q.op === "ping") return res.status(200).json({ ok: true, ocr: !!process.env.GEMINI_API_KEY });
+    if (req.method === "GET" && q.op === "ping") return res.status(200).json({ ok: true, ocr: hasAi() });
     const me = await who(req);
     if (!me) return res.status(401).json({ ok: false, reason: "Kirish huquqi yo'q yoki muddati tugagan — qayta kiring" });
 
@@ -170,7 +150,7 @@ module.exports = async (req, res) => {
           getOne("crmSettings", "blum").catch(() => null),
           getOne("crmSettings", "target").catch(() => null),
         ]);
-        return res.status(200).json({ ok: true, me: { name: me.name, admin: me.admin }, ym, buyers, checks, usd: Number((set && set.usd) || (tgt && tgt.usdRate)) || 12800, ocr: !!process.env.GEMINI_API_KEY });
+        return res.status(200).json({ ok: true, me: { name: me.name, admin: me.admin }, ym, buyers, checks, usd: Number((set && set.usd) || (tgt && tgt.usdRate)) || 12800, ocr: hasAi() });
       }
       if (q.op === "buyer") return res.status(200).json({ ok: true, checks: await where(["kind", "blumCheck"], ["buyerId", String(q.id || "")]) });
       if (q.op === "photo") {

@@ -1,6 +1,6 @@
 // 🧠 Sun'iy intellekt (Google Gemini) — umumiy yordamchi.
 // Vercel o'zgaruvchisi: GEMINI_API_KEY (aistudio.google.com → Get API key). Ixtiyoriy: GEMINI_MODEL.
-const MODELS = () => [process.env.GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.0-flash"].filter(Boolean);
+const MODELS = () => [process.env.GEMINI_MODEL, "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-2.5-flash"].filter(Boolean);
 const hasAi = () => !!process.env.GEMINI_API_KEY;
 
 // parts: [{text}|{inline_data:{mime_type,data}}], system: tizim ko'rsatmasi
@@ -22,10 +22,10 @@ async function gemini(parts, { system = "", json = false, temperature = 0.4, his
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {
       last = (j.error && j.error.message) || "Gemini xato " + r.status;
-      if (r.status === 404 || r.status === 503 || r.status === 429) continue; // boshqa modelni sinaymiz
+      if ([404, 429, 500, 503].includes(r.status)) continue; // boshqa modelni sinaymiz
       throw new Error(last);
     }
-    const txt = (((j.candidates || [])[0] || {}).content || { parts: [] }).parts.map((p) => p.text || "").join("").trim();
+    const txt = (((j.candidates || [])[0] || {}).content || { parts: [] }).parts.filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
     if (!json) return { text: txt, model };
     try {
       return { data: JSON.parse(txt.replace(/^```(?:json)?\s*|\s*```$/g, "")), model };
