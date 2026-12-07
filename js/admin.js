@@ -83,7 +83,7 @@ $("#loginForm").addEventListener("submit", async (e) => {
 $("#logout").addEventListener("click", () => signOut(auth));
 
 // ================= Tablar =================
-$$(".tab").forEach((t) =>
+$$(".tab[data-tab]").forEach((t) =>
   t.addEventListener("click", () => {
     $$(".tab").forEach((x) => x.classList.toggle("on", x === t));
     $$(".tabpane").forEach((p) => (p.hidden = p.id !== "tab-" + t.dataset.tab));

@@ -1,0 +1,50 @@
+/* 🔷 Blum savdo paneli */
+.bl-hero { display: grid; gap: 8px; margin: 14px 0 10px; }
+.bl-big { font-size: 18px; padding: 16px; text-align: center; border-radius: 16px; }
+.bl-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.bl-row2 > * { text-align: center; }
+.bl-month { display: flex; gap: 8px; align-items: center; }
+.bl-month input { flex: 1; font: inherit; font-size: 16px; border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; background: #fff; }
+.bl-rate { cursor: pointer; text-decoration: underline dotted; }
+#blTabs { grid-template-columns: repeat(3, 1fr); }
+.bl-card { display: flex; justify-content: space-between; gap: 10px; width: 100%; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 11px 12px; margin-bottom: 8px; font: inherit; color: inherit; cursor: pointer; }
+.bl-l { display: grid; gap: 2px; min-width: 0; }
+.bl-l b { font-size: 15px; }
+.bl-goods { color: #555; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bl-r { display: grid; justify-items: end; align-content: start; gap: 3px; white-space: nowrap; }
+.bl-r b { font-size: 15px; }
+.bl-blum { color: #1565c0; font-size: 12px; }
+.bl-tier { background: #1565c0; color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 700; }
+.bl-hint { color: #1565c0; font-size: 12px; }
+p.bl-hint { background: #eef5ff; border: 1px solid #cfe0f7; border-radius: 12px; padding: 8px 10px; font-size: 14px; }
+.bl-empty { text-align: center; }
+.bl-table { overflow-x: auto; margin: 8px 0 12px; }
+.bl-table table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; border-radius: 12px; overflow: hidden; }
+.bl-table th, .bl-table td { padding: 7px 8px; border-bottom: 1px solid #eee; text-align: right; }
+.bl-table th:first-child, .bl-table td:first-child { text-align: left; }
+.bl-table th { background: #f6f4ef; font-size: 12px; color: #666; }
+.bl-sheet { width: min(640px, 100%); }
+.bl-photo img { width: 100%; max-height: 420px; object-fit: contain; background: #f4f4f4; border-radius: 12px; margin: 6px 0; }
+.bl-ocr { border-radius: 12px; padding: 9px 11px; background: #fff8e1; border: 1px solid #f3e0a0; font-size: 14px; }
+.bl-ocr.ok { background: #eaf7ee; border-color: #b9e3c6; }
+.bl-ocr.err { background: #fff6f6; border-color: #f0c9c9; }
+.bl-items-h { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; }
+.bl-item { display: grid; grid-template-columns: 1fr 42px 26px; grid-template-areas: "n b x" "q p s"; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 6px; background: #fff; }
+.bl-item.warn { background: #fffbe6; border-color: #f1d36b; }
+.bl-item input { font: inherit; font-size: 16px; border: 1px solid #e3ded3; border-radius: 9px; padding: 7px 8px; min-width: 0; width: 100%; box-sizing: border-box; }
+.bl-name { grid-area: n; }
+.bl-chk { grid-area: b; display: flex; align-items: center; gap: 2px; font-size: 14px; margin: 0; }
+.bl-chk input { width: 18px; height: 18px; padding: 0; }
+.bl-x { grid-area: x; border: 0; background: none; color: #c62828; font-size: 18px; cursor: pointer; }
+.bl-qty { grid-area: q; } .bl-price { grid-area: p; }
+.bl-sumi { grid-area: s; font-weight: 700; }
+.bl-item { grid-template-columns: 1fr 1fr 1fr; grid-template-areas: "n n n" "q p s"; position: relative; padding-right: 76px; }
+.bl-item .bl-chk { position: absolute; right: 36px; top: 12px; }
+.bl-item .bl-x { position: absolute; right: 6px; top: 8px; }
+.bl-total, .bl-sum { display: grid; gap: 4px; background: #f6f4ef; border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+.bl-total > div, .bl-sum > div { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.bl-total .warn { color: #b26a00; } .bl-total .ok { color: #2e7d32; }
+.bl-del { color: #c62828; margin-top: 8px; }
+#blTabs .tab { border-radius: 12px; padding: 9px 4px; font-size: 14px; line-height: 1.2; }
+.bl-row2 .btn { font-size: 15px; }
+.bl-table td:not(:first-child) { white-space: nowrap; }

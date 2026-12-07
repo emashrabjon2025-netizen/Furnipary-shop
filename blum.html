@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#111111" />
+  <title>Blum savdo — FURNIPART</title>
+  <link rel="icon" href="img/logo.png" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+  <link rel="stylesheet" href="css/operator.css?v=11" />
+  <link rel="stylesheet" href="css/blum.css?v=1" />
+  <link rel="manifest" href="/manifest-blum.webmanifest" />
+  <link rel="apple-touch-icon" href="/img/app-blum-180.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Blum savdo" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+</head>
+<body class="admin op">
+  <header class="topbar">
+    <div class="wrap topbar-in">
+      <span class="brand">
+        <img src="img/logo-mark.png" alt="" width="32" height="32" />
+        <span class="brand-text"><span><b>FURNI</b>PART</span><small id="opName">blum savdo</small></span>
+      </span>
+      <button class="btn btn-sm btn-ghost" id="logout" hidden>Chiqish</button>
+    </div>
+  </header>
+
+  <section id="loginView" class="wrap login" hidden>
+    <form id="loginForm" class="panel">
+      <h1>🔷 Blum savdo paneli</h1>
+      <label>Email<input name="email" type="email" required autocomplete="username" /></label>
+      <label>Parol<input name="password" type="password" required autocomplete="current-password" /></label>
+      <button class="btn btn-yellow btn-block" type="submit">Kirish</button>
+      <p class="hint" id="loginMsg"></p>
+    </form>
+  </section>
+
+  <section id="appView" class="wrap" hidden>
+    <div class="bl-hero">
+      <label class="btn btn-yellow bl-big file-btn">📷 Chekni rasmga olish<input id="blShot" type="file" accept="image/*" capture="environment" hidden /></label>
+      <div class="bl-row2">
+        <label class="btn btn-dark file-btn">🖼 Galereyadan<input id="blPick" type="file" accept="image/*" hidden /></label>
+        <button class="btn btn-line" type="button" id="blManual">✍️ Qo'lda kiritish</button>
+      </div>
+    </div>
+    <div class="bl-month">
+      <input type="month" id="blMonth" />
+      <button class="btn btn-line btn-sm" type="button" id="blExport">⬇ Excel</button>
+    </div>
+    <div class="op-kpi" id="blKpi"></div>
+    <nav class="tabs mt-tabs" id="blTabs">
+      <button class="tab on" data-v="checks">🧾 Cheklar <span id="nChecks"></span></button>
+      <button class="tab" data-v="buyers">👷 Mebelchilar <span id="nBuyers"></span></button>
+      <button class="tab" data-v="goods">📦 Tovarlar</button>
+    </nav>
+    <input class="op-search" id="blQ" placeholder="🔎 Mebelchi, telefon yoki tovar…" />
+    <div id="blList"></div>
+  </section>
+
+  <!-- Chek kiritish -->
+  <dialog id="ckDlg" class="sheet bl-sheet">
+    <button class="x" data-close type="button" aria-label="Yopish">×</button>
+    <form id="ckForm" class="pform">
+      <h2 id="ckTitle">🧾 Yangi chek</h2>
+      <div id="ckPhotoBox" class="bl-photo" hidden><img id="ckPhoto" alt="chek" /></div>
+      <p id="ckOcr" class="bl-ocr" hidden></p>
+      <label>Mebelchi *<input name="buyerName" list="blBuyersDl" required maxlength="80" autocomplete="off" placeholder="Masalan: Otabek aka" /></label>
+      <datalist id="blBuyersDl"></datalist>
+      <div class="two">
+        <label>Telefon<input name="phone" type="tel" inputmode="tel" placeholder="90 123 45 67" /></label>
+        <label>Sana<input name="date" type="date" /></label>
+      </div>
+      <div class="bl-items-h"><b>Tovarlar</b><small class="muted">🔷 = Blum tovari</small></div>
+      <div id="ckItems"></div>
+      <button class="btn btn-line btn-block" type="button" id="ckAddRow">➕ Qator qo'shish</button>
+      <div class="bl-total" id="ckTotal"></div>
+      <div class="two">
+        <label>Chegirma (so'm)<input name="discount" inputmode="numeric" value="0" /></label>
+        <label>To'lov<select name="pay"><option value="">—</option><option>Naqd</option><option>Terminal</option><option>Click</option><option>Qarzga</option></select></label>
+      </div>
+      <label>Izoh<input name="note" maxlength="300" placeholder="Masalan: oshxona uchun, ertaga yana keladi" /></label>
+      <button class="btn btn-yellow btn-block" type="submit" id="ckSave">💾 Saqlash</button>
+      <button class="btn btn-line btn-block bl-del" type="button" id="ckDel" hidden>🗑 Chekni o'chirish</button>
+    </form>
+  </dialog>
+
+  <!-- Mebelchi kartasi / chek ko'rish -->
+  <dialog id="viewDlg" class="sheet op-sheet bl-sheet">
+    <button class="x" data-close type="button" aria-label="Yopish">×</button>
+    <div id="viewBody"></div>
+  </dialog>
+
+  <script type="module" src="js/blum.js?v=1"></script>
+  <script type="module" src="js/pwa-panel.js?v=1"></script>
+</body>
+</html>
