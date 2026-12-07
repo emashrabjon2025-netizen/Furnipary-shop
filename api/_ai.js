@@ -45,9 +45,60 @@ async function gemini(parts, { system = "", json = false, temperature = 0.4, his
   throw new Error(last || "AI javob bermadi");
 }
 
+// ---------- 📄 Prays-list (katalog) bo'yicha qidirish ----------
+// Katalog qatorlari: "guruh ¦ artikul ¦ nomi ¦ narx". Mijoz savoliga mos 40 tagacha qator AI'ga beriladi.
+const CYR = { а: "a", б: "b", в: "v", г: "g", ғ: "g", д: "d", е: "e", ё: "yo", ж: "j", з: "z", и: "i", й: "y", к: "k", қ: "k", л: "l", м: "m", н: "n", о: "o", ў: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "h", ҳ: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sh", ъ: "", ы: "i", ь: "", э: "e", ю: "yu", я: "ya" };
+const fold = (s) =>
+  String(s || "")
+    .toLowerCase()
+    .replace(/[а-яёғқўҳ]/g, (c) => CYR[c] ?? c)
+    .replace(/[ʻʼ'`’‘"]/g, "")
+    .replace(/q/g, "k")
+    .replace(/x/g, "h")
+    .replace(/yo/g, "e")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+// O'zbekcha so'zlar → prays-list (ruscha) atamalari
+const SYN = { yashik: "yashik", tortma: "yashik", petlya: "petlya", petla: "petlya", ilmok: "petlya", kotarma: "podem", podyomnik: "podem", podemnik: "podem", mehanizm: "mehanizm", napravlyayush: "napravlyayush", relsa: "napravlyayush", ruchka: "ruchka", dastak: "ruchka", eshik: "dver", rang: "tsvet", oq: "beliy", kora: "cherniy", kulrang: "seriy", yumshok: "blumotion", ovozsiz: "blumotion" };
+const STOP = new Set(["narx", "narhi", "narhi", "kanday", "nechpul", "puli", "kancha", "bormi", "bor", "kerak", "salom", "assalomu", "alaykum", "uchun", "va", "bilan", "mm", "sm", "dona", "ta", "skolko", "stoit", "est", "cena"]);
+const SYNF = Object.fromEntries(Object.entries(SYN).map(([k, v]) => [fold(k), v]));
+function terms(q) {
+  const out = new Set();
+  for (let w of fold(q).split(" ")) {
+    if (!w || STOP.has(w) || w.length < 2) continue;
+    if (SYNF[w]) w = SYNF[w];
+    else for (const [k, v] of Object.entries(SYNF)) if (k.length >= 5 && w.startsWith(k.slice(0, 5))) w = v;
+    out.add(/^\d+$/.test(w) ? w : w.slice(0, Math.max(4, Math.min(w.length, 7))));
+  }
+  return [...out];
+}
+function pickCatalog(rows, query, max = 40) {
+  if (!Array.isArray(rows) || !rows.length) return [];
+  const ts = terms(query);
+  if (!ts.length) return [];
+  const scored = [];
+  for (const r of rows) {
+    const f = " " + fold(r) + " ";
+    let sc = 0;
+    for (const t of ts) {
+      if (/^\d+$/.test(t)) {
+        if (f.includes(" " + t + " ") || f.includes(" " + t + "mm")) sc += t.length >= 3 ? 2 : 0.5;
+      } else if (f.includes(" " + t + " ")) sc += 4; // butun so'z
+      else if (f.includes(" " + t)) sc += t.length >= 5 ? 2.5 : 1.5;
+      else if (f.includes(t)) sc += 0.5;
+    }
+    if (sc > 0) scored.push([sc, r]);
+  }
+  scored.sort((a, b) => b[0] - a[0]);
+  return scored.slice(0, max).map((x) => x[1]);
+}
+
 // Instagram Direct uchun suhbat javobi
 // S: bot sozlamalari (aiPrompt — bilimlar, account), convo: igConvos hujjati, text: mijoz xabari
-async function chatReply({ S, convo = {}, text, context = "" }) {
+async function chatReply({ S, convo = {}, text, context = "", catalog = null }) {
+  const lastUser = (convo.hist || []).filter((h) => h.r === "u").slice(-2).map((h) => h.t).join(" ");
+  let found = catalog ? pickCatalog(catalog.rows, text) : [];
+  if (catalog && found.length < 8) found = [...new Set([...found, ...pickCatalog(catalog.rows, lastUser + " " + text + " " + context, 40 - found.length)])];
   const asks = Number(convo.aiAsks) || 0;
   const maxAsks = 2;
   const phoneKnown = !!convo.phone;
@@ -66,7 +117,7 @@ QOIDALAR:
 
 BILIMLAR:
 ${String(S.aiPrompt || "").trim() || "(bilimlar kiritilmagan — faqat umumiy muloyim javob ber va raqam so'ra)"}
-${context ? "\nSHU MIJOZ QIZIQQAN MAHSULOT HAQIDA YUBORILGAN MA'LUMOT:\n" + context : ""}
+${catalog ? `\nPRAYS-LIST (${catalog.note || "narxlar"}) — mijoz savoliga mos qatorlar (guruh ¦ artikul ¦ nomi ¦ narx):\n${found.length ? found.join("\n") : "(mos qator topilmadi — mahsulotni aniqroq so'ra yoki raqam so'ra)"}\nNarx aytganda: prays-listdagi narxni valyutasi bilan ayt, bir nechta variant bo'lsa 2–3 tasini qisqa ayt yoki o'lchamini so'ra. Ro'yxatda yo'q narxni to'qima.\n` : ""}${context ? "\nSHU MIJOZ QIZIQQAN MAHSULOT HAQIDA YUBORILGAN MA'LUMOT:\n" + context : ""}
 
 ${!phoneKnown && asks >= maxAsks ? "MUHIM: raqam allaqachon 2 marta so'ralgan — bu javobda telefon raqam SO'RAMA, faqat savolga javob ber.\n" : ""}
 JAVOB FORMATI (faqat JSON): {"reply":"mijozga yuboriladigan matn","askedPhone":true|false,"handoff":true|false}`;
@@ -79,4 +130,4 @@ JAVOB FORMATI (faqat JSON): {"reply":"mijozga yuboriladigan matn","askedPhone":t
   return { reply, askedPhone: !!(data && data.askedPhone), handoff: !!(data && data.handoff), model };
 }
 
-module.exports = { gemini, chatReply, hasAi };
+module.exports = { gemini, chatReply, hasAi, pickCatalog, fold };

@@ -16,16 +16,22 @@ KAFOLAT VA YETKAZISH:
 CHEGIRMALAR (xarid summasiga qarab):
 - 100$ dan −5%, 500$ dan −7%, 800$ dan −9%, 1000$ dan −11%.
 
-MAHSULOTLAR:
-- Yashik (tortma) tizimlari: LEGRABOX, TANDEMBOX, MERIVOBOX.
-- Yo'naltiruvchilar (napravlyayushiy): MOVENTO, TANDEM — yumshoq yopiladi (BLUMOTION).
-- Ko'tarma mexanizmlar (yuqori shkaflar uchun): AVENTOS HK, HF, HL, HS, HK-XS.
-- Petlyalar: CLIP top BLUMOTION — yumshoq yopiladi.
-- Bosib ochish: TIP-ON, elektr SERVO-DRIVE.
-
 NARXLAR:
-- [Narxlarni shu yerga yozing, masalan: Tandem 500 mm — 000 000 so'm]
-- Narx yozilmagan mahsulot so'ralsa: aniq narxni hisoblab aytishimizni, buning uchun raqam qoldirishini so'ra.
+- Aniq narxlar "Prays-list" faylida (pastda yuklangan). Narxlar AQSH dollarida ($), dona/komplekt uchun.
+- Mijoz mahsulot turini aniq aytmasa (qaysi petlya, qaysi uzunlik, qaysi rang) — avval aniqlashtir, keyin narx ayt.
+- "dan boshlab" narxlar (taxminiy yo'nalish uchun):
+  - Petlyalar: CLIP top oddiy 1,20$ dan; CLIP top BLUMOTION (yumshoq yopiladigan) 3,10$ dan.
+  - Yo'naltiruvchilar: TANDEM (yashirin) 12$ dan; MOVENTO (yumshoq yopiladigan, to'liq chiqadigan) 33$ dan; STANDARD roliklik 4,20$ dan.
+  - Yashik tizimlari (komplekt): TANDEMBOX ~39$ dan, MERIVOBOX ~48$ dan, LEGRABOX ~52$ dan. TIP-ON BLUMOTION (ruchkasiz, bosib ochiladigan) varianti qimmatroq.
+  - Ko'tarma mexanizmlar AVENTOS: HK-XS 18,57$ dan, HK-S 28,46$ dan, HK top 51,60$ dan, HS ~106$ dan, HL ~110$ dan, HF ~112$ dan.
+  - SERVO-DRIVE (elektr ochish), ORGA-LINE / AMBIA-LINE (yashik ichi bo'lgichlar), SPACE TWIN (kargo) — prays-listda.
+
+MAHSULOTLAR (qisqacha):
+- Petlyalar CLIP top / CLIP top BLUMOTION: накладная (to'liq ustiga), полунакладная (yarim), вкладная (ichiga); burchaklari 95°–170°.
+- Yashiklar: LEGRABOX (eng premium, ingichka), MERIVOBOX, TANDEMBOX (antaro, plus, intivo), METABOX.
+- Yo'naltiruvchilar: MOVENTO, TANDEM, STANDARD.
+- Ko'tarma mexanizmlar: AVENTOS HK top, HK-S, HK-XS, HL, HS, HF.
+- Bosib ochish: TIP-ON, TIP-ON BLUMOTION, elektr SERVO-DRIVE.
 
 QO'SHIMCHA:
 - Ustalar (mebelchilar) uchun alohida shartlar bor — raqam qoldirsa menejer aytadi.`,
@@ -61,6 +67,15 @@ export function mountAi(box, { api, save }) {
       </div>
       <button class="btn btn-yellow" type="submit">💾 Bilimlarni saqlash</button>
     </form>
+    <div class="ai-cat">
+      <b>📄 Prays-list</b> <span class="pill" id="aiCatState">yo'q</span>
+      <small class="muted">Narxlar fayli (.txt yoki .csv, har qatorda bitta mahsulot va narxi). Bot mijoz so'ragan mahsulotni shu ro'yxatdan topib, narxini aytadi.</small>
+      <label>Narxlar haqida izoh (valyuta, qaysi narx)<input id="aiCatNote" maxlength="200" placeholder="Masalan: narxlar AQSH dollarida ($), Blum prays-listi" /></label>
+      <div class="ai-tpl">
+        <label class="btn btn-dark btn-sm file-btn">⬆ Fayl yuklash<input type="file" id="aiCatFile" accept=".txt,.csv,text/plain,text/csv" hidden /></label>
+        <button type="button" class="btn btn-line btn-sm" id="aiCatDel" hidden>🗑 O'chirish</button>
+      </div>
+    </div>
     <div class="ai-test">
       <b>💬 Sinab ko'rish</b> <small class="muted">(Instagram'ga hech narsa yuborilmaydi — mijoz o'rniga yozing)</small>
       <div id="aiChat" class="ai-chat"></div>
@@ -72,10 +87,35 @@ export function mountAi(box, { api, save }) {
     </div>`;
   const f = $("#aiForm", box);
 
+  const catState = (j) => {
+    const n = Number(j && j.catalog) || 0;
+    $("#aiCatState", box).textContent = n ? `${n} ta qator` : "yuklanmagan";
+    $("#aiCatState", box).className = "pill " + (n ? "ok" : "late");
+    $("#aiCatDel", box).hidden = !n;
+    if (j && j.catNote && !$("#aiCatNote", box).value) $("#aiCatNote", box).value = j.catNote;
+  };
   api("aiStatus").then((j) => {
     $("#aiNoKey", box).hidden = !!(j && j.key);
     box.dataset.key = j && j.key ? "1" : "";
+    catState(j);
     render(S);
+  });
+  $("#aiCatFile", box).addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    if (f.size > 900000) return toast("Fayl juda katta", "err");
+    const text = await f.text();
+    $("#aiCatState", box).textContent = "⏳ yuklanmoqda…";
+    const j = await api("aiCatalog", { text, note: $("#aiCatNote", box).value.trim() || "narxlar AQSH dollarida ($)" });
+    if (!j.ok) return toast(j.reason || "Yuklanmadi", "err"), catState({ catalog: 0 });
+    toast(`✅ Prays-list yuklandi: ${j.count} ta qator`);
+    catState({ catalog: j.count });
+  });
+  $("#aiCatDel", box).addEventListener("click", async () => {
+    if (!confirm("Prays-list o'chirilsinmi?")) return;
+    const j = await api("aiCatalogDel");
+    if (j.ok) toast("Prays-list o'chirildi"), catState({ catalog: 0 });
   });
 
   function render(s) {

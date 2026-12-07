@@ -60,5 +60,13 @@
       "path": "/api/digest?mode=evening",
       "schedule": "0 13 * * *"
     }
-  ]
+  ],
+  "functions": {
+    "api/ig.js": {
+      "maxDuration": 60
+    },
+    "api/blum.js": {
+      "maxDuration": 60
+    }
+  }
 }

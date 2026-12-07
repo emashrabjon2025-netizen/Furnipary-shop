@@ -282,6 +282,16 @@ const privateReply = (igId, cid, text, token) => graph(`${igId}/messages`, token
 const sendDm = (igId, uid, text, token) => graph(`${igId}/messages`, token, { method: "POST", json: { recipient: { id: uid }, message: { text } } }).then(markSent);
 
 // ---------- 🧠 AI suhbat ----------
+// Prays-list: dvPhotos/aicat_<bot> (faqat server o'qiydi), 5 daqiqa xotirada saqlanadi
+const catCache = {};
+async function loadCatalog(bot) {
+  const c = catCache[bot];
+  if (c && Date.now() - c.at < 300000) return c.v;
+  const d = await getOne("dvPhotos", "aicat_" + bot).catch(() => null);
+  const v = d && Array.isArray(d.rows) && d.rows.length ? { rows: d.rows, note: d.note || "" } : null;
+  catCache[bot] = { at: Date.now(), v };
+  return v;
+}
 const aiOn = (S) => !!(S.aiOn && hasAi());
 const HUMAN_PAUSE = 6 * 3600 * 1000; // egasi o'zi yozsa — AI 6 soat jim turadi
 const addHist = (convo, r, t) => [...((convo && convo.hist) || []), { r, t: clip(t, 600), at: Date.now() }].slice(-16);
@@ -304,7 +314,7 @@ async function aiAnswer(igId, sid, text, convo, S, token, rules) {
   if (rule && rule.img && rule.id && convo.ruleId !== rule.id) await sendMsg(igId, { id: sid }, card(rule, false), token).catch(() => {});
   let out;
   try {
-    out = await chatReply({ S, convo, text, context: rule ? [rule.product, rule.dm].filter(Boolean).join(": ") : "" });
+    out = await chatReply({ S, convo, text, context: rule ? [rule.product, rule.dm].filter(Boolean).join(": ") : "", catalog: await loadCatalog(bot) });
   } catch (e) {
     await log("xato", "AI: " + e.message, bot);
     out = null;
@@ -609,13 +619,33 @@ async function isAdmin(idToken) {
   return !!(j.users && j.users[0] && j.users[0].localId === ADMIN_UID);
 }
 
+async function aiCatalogAction(bot, x, res) {
+  if (x.action === "aiCatalogDel") {
+    await put("dvPhotos", "aicat_" + bot, { rows: [], note: "", at: Date.now() }, false);
+    delete catCache[bot];
+    return res.status(200).json({ ok: true });
+  }
+  const rows = String(x.text || "")
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\t/g, " ¦ ").replace(/\s+/g, " ").trim())
+    .filter((l) => l.length > 3 && /\d/.test(l))
+    .map((l) => l.slice(0, 400))
+    .slice(0, 5000);
+  if (!rows.length) return res.status(400).json({ ok: false, reason: "Faylda narxli qator topilmadi" });
+  const size = rows.reduce((a, l) => a + l.length, 0);
+  if (size > 850000) return res.status(400).json({ ok: false, reason: "Fayl juda katta (850 KB dan oshmasin)" });
+  await put("dvPhotos", "aicat_" + bot, { kind: "aiCatalog", bot, rows, note: clip(x.note || "", 200), at: Date.now() }, false);
+  delete catCache[bot];
+  return res.status(200).json({ ok: true, count: rows.length });
+}
+
 // Panel: AI'ni sinab ko'rish (Instagram'ga hech narsa yuborilmaydi)
 async function aiTest(bot, x, res) {
   if (!hasAi()) return res.status(200).json({ ok: false, noKey: true, reason: "Vercel'da GEMINI_API_KEY qo'shilmagan" });
   const S = { ...(await settings(bot)), ...(x.prompt !== undefined ? { aiPrompt: String(x.prompt || "") } : {}) };
   const hist = (Array.isArray(x.hist) ? x.hist : []).slice(-12).map((h) => ({ r: h.r === "b" ? "b" : "u", t: clip(h.t, 600) }));
   try {
-    const out = await chatReply({ S, convo: { hist, aiAsks: Number(x.asks) || 0 }, text: clip(x.text, 600) });
+    const out = await chatReply({ S, convo: { hist, aiAsks: Number(x.asks) || 0 }, text: clip(x.text, 600), catalog: await loadCatalog(bot) });
     return res.status(200).json({ ok: true, ...out });
   } catch (e) {
     return res.status(200).json({ ok: false, reason: e.message });
@@ -627,7 +657,8 @@ async function adminAction(a, res) {
   const bot = cleanBot(a.bot);
   const tokDoc = docOf("igtoken", bot);
   if (a.action === "aiTest") return aiTest(bot, a, res);
-  if (a.action === "aiStatus") return res.status(200).json({ ok: true, key: hasAi() });
+  if (a.action === "aiStatus") return res.status(200).json({ ok: true, key: hasAi(), catalog: ((await loadCatalog(bot)) || { rows: [] }).rows.length, catNote: ((await loadCatalog(bot)) || {}).note || "" });
+  if (a.action === "aiCatalog" || a.action === "aiCatalogDel") return aiCatalogAction(bot, a, res);
 
   if (a.action === "saveToken") {
     const token = String(a.token || "").trim();
@@ -746,7 +777,8 @@ async function clientAction(c, res) {
   if (me.active === false) return res.status(403).json({ ok: false, reason: "panelingiz vaqtincha to'xtatilgan — administratorga murojaat qiling" });
   const tokDoc = docOf("igtoken", uid);
   if (c.action === "aiTest") return aiTest(uid, c, res);
-  if (c.action === "aiStatus") return res.status(200).json({ ok: true, key: hasAi() });
+  if (c.action === "aiStatus") return res.status(200).json({ ok: true, key: hasAi(), catalog: ((await loadCatalog(uid)) || { rows: [] }).rows.length, catNote: ((await loadCatalog(uid)) || {}).note || "" });
+  if (c.action === "aiCatalog" || c.action === "aiCatalogDel") return aiCatalogAction(uid, c, res);
 
   // Instagram bilan kirishdan qaytgan "code" → muddatsiz token
   if (c.action === "connect") {

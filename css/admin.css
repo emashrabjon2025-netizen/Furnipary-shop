@@ -331,3 +331,4 @@ button.pill { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-w
 .ai-msg small { display: block; color: #1565c0; font-size: 11px; margin-top: 3px; }
 .ai-send { display: flex; gap: 6px; }
 .ai-send input { flex: 1; font: inherit; font-size: 16px; border: 1px solid #ddd; border-radius: 12px; padding: 9px 12px; min-width: 0; }
+.ai-cat { margin-top: 12px; display: grid; gap: 6px; background: #f6f4ef; border-radius: 14px; padding: 10px 12px; }
