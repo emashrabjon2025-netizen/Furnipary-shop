@@ -1,6 +1,6 @@
 // 🧠 Sun'iy intellekt (Google Gemini) — umumiy yordamchi.
 // Vercel o'zgaruvchisi: GEMINI_API_KEY (aistudio.google.com → Get API key). Ixtiyoriy: GEMINI_MODEL.
-const MODELS = () => [process.env.GEMINI_MODEL, "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-2.5-flash"].filter(Boolean);
+const MODELS = () => [process.env.GEMINI_MODEL, "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-latest"].filter(Boolean);
 const hasAi = () => !!process.env.GEMINI_API_KEY;
 
 // parts: [{text}|{inline_data:{mime_type,data}}], system: tizim ko'rsatmasi
@@ -8,10 +8,19 @@ async function gemini(parts, { system = "", json = false, temperature = 0.4, his
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY yo'q");
   let last = "";
-  for (const model of MODELS()) {
+  // Google ba'zan "high demand" (503) qaytaradi — modellarni aylanib, 2 marta urinamiz
+  const tries = [...MODELS(), ...MODELS()];
+  for (let i = 0; i < tries.length; i++) {
+    const model = tries[i];
+    if (i === MODELS().length) await new Promise((r) => setTimeout(r, 1500));
     const body = {
       contents: [...history, { role: "user", parts }],
-      generationConfig: { temperature, ...(json ? { responseMimeType: "application/json" } : {}) },
+      generationConfig: {
+        temperature,
+        ...(json ? { responseMimeType: "application/json" } : {}),
+        // tez javob uchun "o'ylash"ni kamaytiramiz
+        ...(/^gemini-3/.test(model) ? { thinkingConfig: { thinkingLevel: "low" } } : /^gemini-2\.5-flash/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+      },
     };
     if (system) body.systemInstruction = { parts: [{ text: system }] };
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
@@ -50,6 +59,7 @@ QOIDALAR:
 - Bir xabarda bittadan ortiq savol berma.
 - FAQAT quyidagi BILIMLAR va suhbatdagi ma'lumotga tayan. Narx, mavjudlik, o'lcham, muddatni o'zingdan to'qima. Bilimlarda yo'q bo'lsa — "aniqlab aytaman" de va raqam so'ra yoki operatorga o'tkaz.
 - Sen bot ekaningni aytma, lekin "men odamman" deb yolg'on ham gapirma; so'rashsa — "do'kon yordamchisiman" de.
+- Oldingi javobingda raqam so'ragan bo'lsang, keyingi javobda yana so'rama — avval mijoz savoliga to'liq javob ber.
 - Mijoz xarid qilmoqchi bo'lsa, narx so'rasa yoki aniq hisob kerak bo'lsa — telefon raqamini so'ra (raqam so'rash qoldi: ${phoneKnown ? 0 : Math.max(0, maxAsks - asks)} marta). ${phoneKnown ? "Mijozning raqami bizda bor — boshqa so'rama, 'tez orada qo'ng'iroq qilamiz' deyishing mumkin." : asks >= maxAsks ? "Raqamni boshqa SO'RAMA." : ""}
 - Shikoyat, qaytarish, murakkab texnik savol, yoki mijoz "odam bilan gaplashmoqchiman" desa — handoff: true qil va "operatorimiz hozir javob beradi" mazmunida yoz.
 - Mavzudan tashqari gaplarga muloyim, qisqa javob berib, mahsulotga qaytar.
@@ -58,6 +68,7 @@ BILIMLAR:
 ${String(S.aiPrompt || "").trim() || "(bilimlar kiritilmagan — faqat umumiy muloyim javob ber va raqam so'ra)"}
 ${context ? "\nSHU MIJOZ QIZIQQAN MAHSULOT HAQIDA YUBORILGAN MA'LUMOT:\n" + context : ""}
 
+${!phoneKnown && asks >= maxAsks ? "MUHIM: raqam allaqachon 2 marta so'ralgan — bu javobda telefon raqam SO'RAMA, faqat savolga javob ber.\n" : ""}
 JAVOB FORMATI (faqat JSON): {"reply":"mijozga yuboriladigan matn","askedPhone":true|false,"handoff":true|false}`;
 
   const history = (convo.hist || []).slice(-12).map((h) => ({ role: h.r === "u" ? "user" : "model", parts: [{ text: String(h.t || "") }] }));
