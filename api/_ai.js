@@ -111,7 +111,7 @@ function pickCatalog(rows, query, max = 40) {
 
 // Instagram Direct uchun suhbat javobi
 // S: bot sozlamalari (aiPrompt — bilimlar, account), convo: igConvos hujjati, text: mijoz xabari
-async function chatReply({ S, convo = {}, text, context = "", catalog = null }) {
+async function chatReply({ S, convo = {}, text, context = "", catalog = null, photos = [] }) {
   const lastUser = (convo.hist || []).filter((h) => h.r === "u").slice(-2).map((h) => h.t).join(" ");
   let found = catalog ? pickCatalog(catalog.rows, text) : [];
   if (catalog && found.length < 8) found = [...new Set([...found, ...pickCatalog(catalog.rows, lastUser + " " + text + " " + context, 40 - found.length)])];
@@ -135,7 +135,8 @@ BILIMLAR:
 ${String(S.aiPrompt || "").trim() || "(bilimlar kiritilmagan — faqat umumiy muloyim javob ber va raqam so'ra)"}
 ${catalog ? `\nPRAYS-LIST (${catalog.note || "narxlar"}) — mijoz savoliga mos qatorlar (guruh ¦ artikul ¦ nomi ¦ narx):\n${found.length ? found.join("\n") : "(mos qator topilmadi — mahsulotni aniqroq so'ra yoki raqam so'ra)"}\nNarx aytganda: prays-listdagi narxni valyutasi bilan ayt, bir nechta variant bo'lsa 2–3 tasini qisqa ayt yoki o'lchamini so'ra. Ro'yxatda yo'q narxni to'qima.\n` : ""}${context ? "\nSHU MIJOZ QIZIQQAN MAHSULOT HAQIDA YUBORILGAN MA'LUMOT:\n" + context : ""}
 
-JAVOB FORMATI (faqat JSON): {"reply":"mijozga yuboriladigan matn","buy":true|false,"handoff":true|false}`;
+${photos.length ? `\nRASMLAR (mijozga yubora olasan — "photo" maydoniga id yoz):\n${photos.map((p) => `${p.id}: ${p.name}`).join("\n")}\nMijoz rasm so'rasa yoki mahsulotni birinchi marta tanishtirayotgan bo'lsang — mos rasm id sini "photo" ga yoz (bitta). Mos rasm bo'lmasa photo: "" va "bu mahsulot rasmini menejer yuboradi" de. Hech qachon "rasm yubora olmayman" dema.\n` : "\nRasmlar kutubxonasi bo'sh: mijoz rasm so'rasa, \"rasmini menejerimiz yuboradi\" de.\n"}
+JAVOB FORMATI (faqat JSON): {"reply":"mijozga yuboriladigan matn","photo":"rasm id yoki bo'sh","buy":true|false,"handoff":true|false}`;
 
   const history = (convo.hist || []).slice(-12).map((h) => ({ role: h.r === "u" ? "user" : "model", parts: [{ text: String(h.t || "") }] }));
   // Gemini tarix model xabari bilan boshlanmasligi kerak
@@ -155,7 +156,9 @@ JAVOB FORMATI (faqat JSON): {"reply":"mijozga yuboriladigan matn","buy":true|fal
     reply += "\n\n" + (String(S.aiPhoneLine || "").trim() || "Aniq hisoblab berishimiz uchun raqamingizni qoldirsangiz, menejerimiz o'zi bog'lanadi.");
     askedPhone = true;
   }
-  return { reply, askedPhone, handoff, buy, model };
+  const pid = String((data && data.photo) || "").trim();
+  const photo = photos.find((p) => p.id === pid) || null;
+  return { reply, askedPhone, handoff, buy, photo, model };
 }
 
 module.exports = { gemini, chatReply, hasAi, pickCatalog, fold };

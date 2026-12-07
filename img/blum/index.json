@@ -1,0 +1,112 @@
+[
+ {
+  "id": "aventos-hf",
+  "name": "AVENTOS HF top — складной (buklanadigan) ko'tarma mexanizm, baland shkaflar uchun",
+  "url": "/img/blum/aventos-hf.jpg"
+ },
+ {
+  "id": "aventos-hs",
+  "name": "AVENTOS HS — yuqoriga ochiladigan (откидной) ko'tarma mexanizm",
+  "url": "/img/blum/aventos-hs.jpg"
+ },
+ {
+  "id": "aventos-hl",
+  "name": "AVENTOS HL — vertikal (tik) ko'tariladigan mexanizm",
+  "url": "/img/blum/aventos-hl.jpg"
+ },
+ {
+  "id": "aventos-hk-top",
+  "name": "AVENTOS HK top — burilib ochiladigan (поворотный) ko'tarma mexanizm",
+  "url": "/img/blum/aventos-hk-top.jpg"
+ },
+ {
+  "id": "aventos-hk-s",
+  "name": "AVENTOS HK-S — kichik burilib ochiladigan mexanizm",
+  "url": "/img/blum/aventos-hk-s.jpg"
+ },
+ {
+  "id": "aventos-hk-xs",
+  "name": "AVENTOS HK-XS — eng kichik burilib ochiladigan mexanizm",
+  "url": "/img/blum/aventos-hk-xs.jpg"
+ },
+ {
+  "id": "clip-top-blumotion",
+  "name": "CLIP top BLUMOTION petlya — yumshoq yopiladigan",
+  "url": "/img/blum/clip-top-blumotion.jpg"
+ },
+ {
+  "id": "clip-top",
+  "name": "CLIP top petlya (oddiy)",
+  "url": "/img/blum/clip-top.jpg"
+ },
+ {
+  "id": "clip-petlya",
+  "name": "Blum petlya, eshikka o'rnatilgan holati",
+  "url": "/img/blum/clip-petlya.jpg"
+ },
+ {
+  "id": "tip-on",
+  "name": "TIP-ON — ruchkasiz, bosib ochiladigan tizim",
+  "url": "/img/blum/tip-on.jpg"
+ },
+ {
+  "id": "servo-drive",
+  "name": "SERVO-DRIVE — elektr bilan ochiladigan tizim",
+  "url": "/img/blum/servo-drive.jpg"
+ },
+ {
+  "id": "blumotion",
+  "name": "BLUMOTION — yumshoq yopiladigan yashik",
+  "url": "/img/blum/blumotion.jpg"
+ },
+ {
+  "id": "merivobox",
+  "name": "MERIVOBOX yashik tizimi",
+  "url": "/img/blum/merivobox.jpg"
+ },
+ {
+  "id": "legrabox",
+  "name": "LEGRABOX yashik tizimi (premium, ingichka devorli)",
+  "url": "/img/blum/legrabox.jpg"
+ },
+ {
+  "id": "tandembox",
+  "name": "TANDEMBOX yashiklar",
+  "url": "/img/blum/tandembox.jpg"
+ },
+ {
+  "id": "tandembox-intivo",
+  "name": "TANDEMBOX intivo yashik",
+  "url": "/img/blum/tandembox-intivo.jpg"
+ },
+ {
+  "id": "tandembox-antaro",
+  "name": "TANDEMBOX antaro yashik",
+  "url": "/img/blum/tandembox-antaro.jpg"
+ },
+ {
+  "id": "tandem",
+  "name": "TANDEM — yashirin yo'naltiruvchi (napravlyayushiy)",
+  "url": "/img/blum/tandem.jpg"
+ },
+ {
+  "id": "movento",
+  "name": "MOVENTO — yashirin yo'naltiruvchi, sinxronizatsiyali",
+  "url": "/img/blum/movento.jpg"
+ },
+ {
+  "id": "standard",
+  "name": "STANDARD roliklik yo'naltiruvchi",
+  "url": "/img/blum/standard.jpg"
+ },
+ {
+  "id": "ambia-line",
+  "name": "AMBIA-LINE — LEGRABOX uchun yashik ichi bo'lgichlari (qoshiq-vilka lotogi)",
+  "url": "/img/blum/ambia-line.jpg"
+ },
+ {
+  "id": "orga-line",
+  "name": "ORGA-LINE — yashik ichi bo'lgichlari (qoshiq-vilka lotogi)",
+  "url": "/img/blum/orga-line.jpg"
+ }
+]

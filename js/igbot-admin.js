@@ -1,7 +1,7 @@
 // Admin: 🤖 Instagram bot (izoh → Direct → raqam → CRM). Server qismi: api/ig.js
 import { ADMIN_UIDS } from "./config.js";
 import { toast, compressImage } from "./util.js";
-import { mountAi } from "./igbot-ai.js?v=3";
+import { mountAi } from "./igbot-ai.js?v=4";
 import { postPicker, postBadge } from "./igbot-post.js";
 import { firebaseConfig } from "./config.js";
 import { db, auth, collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp, onAuthStateChanged } from "./firebase.js";

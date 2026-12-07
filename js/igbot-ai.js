@@ -1,6 +1,6 @@
 // 🧠 Instagram bot — AI suhbat bo'limi (admin panel va /igbot panelida bir xil)
 // mountAi(box, { api, save }) → render(S) funksiyasini qaytaradi
-import { $, escapeHtml as esc, toast } from "./util.js";
+import { $, escapeHtml as esc, toast, compressImage } from "./util.js";
 
 const TEMPLATES = {
   blum: `KIM BIZ:
@@ -75,6 +75,18 @@ export function mountAi(box, { api, save }) {
         <label class="btn btn-dark btn-sm file-btn">⬆ Fayl yuklash<input type="file" id="aiCatFile" accept=".txt,.csv,text/plain,text/csv" hidden /></label>
         <button type="button" class="btn btn-line btn-sm" id="aiCatDel" hidden>🗑 O'chirish</button>
       </div>
+    </div>
+    <div class="ai-cat">
+      <b>🖼 Rasmlar</b> <span class="pill" id="aiImgState">…</span>
+      <small class="muted">Bot mijoz so'raganda yoki mahsulotni tanishtirganda shu rasmlardan mosini yuboradi. Nomiga mahsulot nomini aniq yozing.</small>
+      <div id="aiImgs" class="ai-imgs"></div>
+      <div class="ai-tpl">
+        <button type="button" class="btn btn-line btn-sm" id="aiImgBlum">🔷 Blum rasmlarini qo'shish (22 ta)</button>
+      </div>
+      <form id="aiImgForm" class="ai-send">
+        <input name="name" maxlength="160" placeholder="Rasm nomi, masalan: Tandem 500 to'liq chiqadigan" />
+        <label class="btn btn-dark file-btn">📷<input type="file" name="f" accept="image/*" hidden /></label>
+      </form>
     </div>
     <div class="ai-test">
       <b>💬 Sinab ko'rish</b> <small class="muted">(Instagram'ga hech narsa yuborilmaydi — mijoz o'rniga yozing)</small>
@@ -154,9 +166,57 @@ export function mountAi(box, { api, save }) {
     toast("✅ Bilimlar saqlandi");
   });
 
+  // ---------- rasmlar ----------
+  let imgs = [];
+  const drawImgs = () => {
+    $("#aiImgState", box).textContent = imgs.length ? `${imgs.length} ta` : "yo'q";
+    $("#aiImgState", box).className = "pill " + (imgs.length ? "ok" : "late");
+    $("#aiImgs", box).innerHTML = imgs
+      .map((i) => `<figure><img src="${esc(i.url)}" alt="" loading="lazy" /><figcaption>${esc(i.name)}</figcaption><button type="button" data-imgdel="${esc(i.id)}" aria-label="O'chirish">✕</button></figure>`)
+      .join("");
+  };
+  api("aiImgs").then((j) => {
+    imgs = (j && j.items) || [];
+    drawImgs();
+  });
+  $("#aiImgBlum", box).addEventListener("click", async () => {
+    const j = await api("aiImgImport");
+    if (!j.ok) return toast(j.reason || "Qo'shilmadi", "err");
+    imgs = j.items;
+    drawImgs();
+    toast("✅ Blum rasmlari qo'shildi");
+  });
+  $("#aiImgs", box).addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-imgdel]");
+    if (!b || !confirm("Rasm o'chirilsinmi?")) return;
+    const j = await api("aiImgDel", { id: b.dataset.imgdel });
+    if (j.ok) (imgs = j.items), drawImgs();
+  });
+  $("#aiImgForm", box).f.addEventListener("change", async (e) => {
+    const fm = $("#aiImgForm", box);
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    const name = fm.name.value.trim();
+    if (!name) return toast("Avval rasm nomini yozing", "err");
+    let data;
+    try {
+      data = await compressImage(file, 1080, 0.8);
+    } catch (err) {
+      return toast(err.message, "err");
+    }
+    const j = await api("aiImgAdd", { name, data });
+    if (!j.ok) return toast(j.reason || "Yuklanmadi", "err");
+    imgs = j.items;
+    fm.name.value = "";
+    drawImgs();
+    toast("✅ Rasm qo'shildi");
+  });
+  $("#aiImgForm", box).addEventListener("submit", (e) => e.preventDefault());
+
   const drawChat = () => {
     $("#aiChat", box).innerHTML = hist.length
-      ? hist.map((h) => `<div class="ai-msg ${h.r === "u" ? "u" : "b"}">${esc(h.t)}${h.note ? `<small>${esc(h.note)}</small>` : ""}</div>`).join("")
+      ? hist.map((h) => `${h.img ? `<div class="ai-msg b ai-pic"><img src="${esc(h.img)}" alt="" /></div>` : ""}<div class="ai-msg ${h.r === "u" ? "u" : "b"}">${esc(h.t)}${h.note ? `<small>${esc(h.note)}</small>` : ""}</div>`).join("")
       : `<p class="muted small">Mijoz bo'lib savol yozing — bot qanday javob berishini ko'rasiz.</p>`;
     $("#aiChat", box).scrollTop = 1e6;
   };
@@ -176,7 +236,7 @@ export function mountAi(box, { api, save }) {
     const j = await api("aiTest", { text, hist: prev.map(({ r, t, asked }) => ({ r, t, asked: !!asked })), asks, prompt: f.aiPrompt.value });
     hist.pop();
     if (!j.ok) hist.push({ r: "b", t: "⚠ " + (j.reason || "xato") });
-    else hist.push({ r: "b", t: j.reply, asked: j.askedPhone, note: [j.askedPhone ? "raqam so'radi" : "", j.handoff ? "🙋 operatorga o'tkazdi" : ""].filter(Boolean).join(" · ") });
+    else hist.push({ r: "b", t: j.reply, asked: j.askedPhone, img: j.photo ? j.photo.url : "", note: [j.askedPhone ? "raqam so'radi" : "", j.handoff ? "🙋 operatorga o'tkazdi" : ""].filter(Boolean).join(" · ") });
     drawChat();
   });
   return render;
