@@ -443,7 +443,18 @@ async function onComment(igId, v, S, token, rules) {
   if (!cid || !from.id || String(from.id) === igId) return; // o'zimizning javoblarimiz
   if (await seen(bot + ":c" + cid)) return;
   const mediaId = (v.media && v.media.id) || "";
-  const rule = matchRule(text, rules, mediaId) || (S.replyAll ? { id: "", product: "", dm: S.defaultDm } : null);
+  let rule = matchRule(text, rules, mediaId) || (S.replyAll ? { id: "", product: "", dm: S.defaultDm } : null);
+  // 🧠 AI yoqilgan, kalit so'z yo'q — izohga AI o'zi javob yozib, Direct'ga yuboradi
+  if (!rule && aiOn(S) && String(text).replace(/[^\p{L}\p{N}]/gu, "").length >= 2) {
+    try {
+      let caption = "";
+      if (mediaId) caption = ((await graph(`${mediaId}?fields=caption`, token).catch(() => ({}))) || {}).caption || "";
+      const out = await chatReply({ S, convo: (await getOne("igConvos", convoKey(bot, from.id))) || {}, text: `(Instagram postga izoh yozdi): ${text}`, context: caption ? "Mijoz izoh yozgan post matni: " + clip(caption, 600) : "", catalog: await loadCatalog(bot), photos: [] });
+      if (out && out.reply) rule = { id: "", product: "", dm: out.reply, ai: true };
+    } catch (e) {
+      await log("xato", "AI (izoh): " + e.message, bot);
+    }
+  }
   if (!rule) return log("komment", `@${from.username || "?"}: "${text}" — kalit so'z topilmadi, javob berilmadi`, bot);
 
   const ck = convoKey(bot, from.id);
@@ -469,12 +480,15 @@ async function onComment(igId, v, S, token, rules) {
       .catch((e) => errs.push("rasmli karta: " + e.message + " — oddiy matn yuborildi"));
   }
   if (!sent) {
-    if (convo.phone) dm += "\n\n" + S.known;
+    if (rule.ai) {
+      // AI javobi — raqam so'rashni tizim keyinroq o'zi qiladi
+    } else if (convo.phone) dm += "\n\n" + S.known;
     else if (convo.askedOn !== today()) {
       dm += "\n\n" + S.askPhone;
       asked = true;
     }
     sent = true;
+    await put("igSeen", outKey(igId, String(from.id), dm), { at: Date.now() }).catch(() => {});
     await privateReply(igId, cid, dm, token).catch((e) => {
       sent = false;
       errs.push("Direct: " + e.message);
