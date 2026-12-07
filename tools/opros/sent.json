@@ -340,7 +340,8 @@
   "slot": "ertalab",
   "date": "2026-11-30",
   "sent_at": "2026-11-30T19:43+05:00",
-  "question": "⏰ Siz ertalab qanday turasiz?"
+  "question": "⏰ Siz ertalab qanday turasiz?",
+  "reported": "xato"
  },
  {
   "message_id": 15335,
@@ -418,5 +419,12 @@
   "date": "2026-12-06",
   "sent_at": "2026-12-06T23:37+05:00",
   "question": "😣 Ertalab belingiz yoki bo'yningiz og'rib turadimi?"
+ },
+ {
+  "message_id": 15403,
+  "slot": "ertalab",
+  "date": "2026-12-07",
+  "sent_at": "2026-12-07T19:27+05:00",
+  "question": "😴 Bilasizmi, inson umrining qancha qismi uyquda o'tadi?"
  }
 ]
