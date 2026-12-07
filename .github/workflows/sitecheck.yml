@@ -6,8 +6,4 @@ jobs:
     steps:
       - run: |
           B=https://furnipart-shop.vercel.app
-          for p in / /admin /igbot /js/igbot-ai.js /api/ig; do echo "$p $(curl -s -o /dev/null -w '%{http_code}' "$B$p?x=$RANDOM")"; done
-          echo "igbot v: $(curl -s "$B/igbot?x=$RANDOM" | grep -o 'igbot-panel.js?v=[0-9]*\|id="igAiBox"' | tr '\n' ' ')"
-          echo "admin v: $(curl -s "$B/admin?x=$RANDOM" | grep -o 'igbot-admin.js?v=[0-9]*\|id="igAiBox"' | tr '\n' ' ')"
-          echo "ai key: $(curl -s "$B/api/blum?op=ping")"
-          echo "ig aiStatus noauth: $(curl -s -X POST -H 'content-type: application/json' -d '{"admin":{"idToken":"x","action":"aiStatus"}}' $B/api/ig)"
+          echo "DIAG: $(curl -s "$B/api/ig?diag=1&x=$RANDOM")"

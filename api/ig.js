@@ -885,6 +885,31 @@ module.exports = async (req, res) => {
       await log("xato", "Webhook tasdiqlanmadi: Verify token mos kelmadi", vb);
       return res.status(403).send("verify token noto'g'ri");
     }
+    // Holat tekshiruvi (mijoz ismlari/matnlari ko'rsatilmaydi)
+    if (q.diag === "1") {
+      const out = [];
+      const toks = (await list("crmSettings")).filter((d) => d.id === "igtoken" || String(d.id).startsWith("igtoken_"));
+      for (const t of toks) {
+        const bot = t.id === "igtoken" ? "main" : t.id.slice(8);
+        const S = await settings(bot).catch(() => ({}));
+        let logs = [];
+        if (bot === "main") logs = (await list("igLog").catch(() => [])).filter((l) => (l.bot || "main") === "main").sort((x, y) => (y.at || 0) - (x.at || 0)).slice(0, 12);
+        else logs = (((await getOne("igBotLogs", bot).catch(() => null)) || {}).items || []).slice(0, 12);
+        const cat = await getOne("dvPhotos", "aicat_" + bot).catch(() => null);
+        out.push({
+          bot: bot === "main" ? "main" : bot.slice(0, 6) + "…",
+          username: t.username || "",
+          kind: t.kind || "",
+          token: !!t.token,
+          enabled: !!S.enabled,
+          aiOn: !!S.aiOn,
+          aiPrompt: String(S.aiPrompt || "").length,
+          catalog: (cat && cat.rows && cat.rows.length) || 0,
+          logs: logs.map((l) => ({ at: new Date(l.at || 0).toISOString().slice(5, 16), kind: l.kind, text: ["xato", "o'chiq", "sozlama", "ai", "operator"].includes(l.kind) ? String(l.text || "").replace(/@[\w.]+/g, "@…").slice(0, 160) : "" })),
+        });
+      }
+      return res.status(200).json({ ok: true, ai: hasAi(), bots: out });
+    }
     if (q.img) {
       const r = await getOne("igRules", String(q.img)).catch(() => null);
       const m = r && /^data:(image\/[a-z]+);base64,(.+)$/.exec(r.img || "");
