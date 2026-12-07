@@ -6,16 +6,7 @@ jobs:
     steps:
       - run: |
           B=https://furnipart-shop.vercel.app
-          for p in / /admin /operator /dastavka /sw.js /manifest.webmanifest; do echo "$p $(curl -s -o /dev/null -w '%{http_code}' $B$p)"; done
-          echo "dastavka: $(curl -s $B/dastavka | grep -o 'courier.js?v=[0-9]*\|id="dvAdd"\|id="dvImport"\|data-v="tomorrow"' | tr '\n' ' ')"
-          echo "admin: $(curl -s $B/admin | grep -o 'crm.js?v=[0-9]*\|operators-admin.js?v=[0-9]*\|delivery-report.js?v=[0-9]*\|id="rDelivery"' | tr '\n' ' ')"
-          echo "courier.js: $(curl -s "$B/js/courier.js?x=$RANDOM" | grep -c 'dvImport\|addForm\|unassign')"
-          echo "push: $(curl -s "$B/api/push?count=1")"
-          echo "chat: $(curl -s -o /dev/null -w '%{http_code}' "$B/api/chat?cid=aaaaaaaaaaaaaaaaaaaa")"
-          echo "dastavka v: $(curl -s "$B/dastavka?x=$RANDOM" | grep -o 'courier.js?v=[0-9]*\|data-v="clients"\|id="addPhotoIn"\|id="cliForm"' | tr '\n' ' ')"
-          echo "courier.js new: $(curl -s "$B/js/courier.js?v=9&x=$RANDOM" | grep -c 'renderClients\|dvPhotos\|prodLines')"
-          echo "operator v: $(curl -s "$B/operator?x=$RANDOM" | grep -o 'operator.js?v=[0-9]*\|operator.css?v=[0-9]*' | tr '\n' ' ') time-ui: $(curl -s "$B/js/operator.js?v=6&x=$RANDOM" | grep -c 'nextCallTime')"
-          echo "divan: $(curl -s "$B/admin?x=$RANDOM" | grep -o 'data-tab="divan"\|divan-stock.js?v=[0-9]*' | tr '\n' ' ') js: $(curl -s "$B/js/divan-stock.js?x=$RANDOM" | grep -c 'divanMoves')"
-          echo "rules: $(curl -s "$B/api/remind?rules=1")"
-          echo "remind: $(curl -s "$B/api/remind?me=1")"
-          echo "lead-health: $(curl -s -o /dev/null -w '%{http_code}' "$B/api/lead")"
+          for p in / /admin /blum /manifest-blum.webmanifest /js/blum.js /js/blum-parse.js /css/blum.css; do echo "$p $(curl -s -o /dev/null -w '%{http_code}' "$B$p?x=$RANDOM")"; done
+          echo "blum ping: $(curl -s "$B/api/blum?op=ping")"
+          echo "blum noauth: $(curl -s "$B/api/blum?op=init")"
+          echo "admin link: $(curl -s "$B/admin?x=$RANDOM" | grep -o 'href="/blum"' | head -1)"
