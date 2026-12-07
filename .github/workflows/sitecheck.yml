@@ -6,4 +6,5 @@ jobs:
     steps:
       - run: |
           B=https://furnipart-shop.vercel.app
+          echo "IMG $(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$B/img/blum/aventos-hf.jpg")"
           echo "DIAG: $(curl -s "$B/api/ig?diag=1&x=$RANDOM")"
