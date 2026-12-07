@@ -1,6 +1,12 @@
 // 🧠 Sun'iy intellekt (Google Gemini) — umumiy yordamchi.
 // Vercel o'zgaruvchisi: GEMINI_API_KEY (aistudio.google.com → Get API key). Ixtiyoriy: GEMINI_MODEL.
-const MODELS = () => [process.env.GEMINI_MODEL, "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-latest"].filter(Boolean);
+// Bepul tarifda har model uchun kunlik limit bor — "lite" modellar birinchi (limiti kattaroq, arzonroq)
+const ALL_MODELS = () => [process.env.GEMINI_MODEL, "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-flash-latest"].filter(Boolean);
+const exhausted = {}; // model → limit tugagan vaqt (1 soat chetlab o'tamiz)
+const MODELS = () => {
+  const ok = ALL_MODELS().filter((m) => !(exhausted[m] && Date.now() - exhausted[m] < 3600e3));
+  return ok.length ? ok : ALL_MODELS();
+};
 const hasAi = () => !!process.env.GEMINI_API_KEY;
 
 // parts: [{text}|{inline_data:{mime_type,data}}], system: tizim ko'rsatmasi
@@ -31,6 +37,7 @@ async function gemini(parts, { system = "", json = false, temperature = 0.4, his
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {
       last = (j.error && j.error.message) || "Gemini xato " + r.status;
+      if (r.status === 429 && /per day|quota/i.test(last)) exhausted[model] = Date.now();
       if ([404, 429, 500, 503].includes(r.status)) continue; // boshqa modelni sinaymiz
       throw new Error(last);
     }
@@ -108,10 +115,10 @@ QOIDALAR:
 - Mijoz qaysi tilda/yozuvda yozsa, shu tilda javob ber (o'zbek lotin, o'zbek kirill yoki rus). Odatiy holatda o'zbek lotin.
 - Odam yozgandek, qisqa: 1–3 gap. Emoji ishlatma. Ro'yxat, yulduzcha, markdown ishlatma.
 - Bir xabarda bittadan ortiq savol berma.
-- FAQAT quyidagi BILIMLAR va suhbatdagi ma'lumotga tayan. Narx, mavjudlik, o'lcham, muddatni o'zingdan to'qima. Bilimlarda yo'q bo'lsa — "aniqlab aytaman" de va raqam so'ra yoki operatorga o'tkaz.
+- FAQAT quyidagi BILIMLAR va suhbatdagi ma'lumotga tayan. Narx, mavjudlik, o'lcham, muddatni o'zingdan to'qima. Bilimlarda yo'q bo'lsa — "aniqlab aytaman" de.
 - Sen bot ekaningni aytma, lekin "men odamman" deb yolg'on ham gapirma; so'rashsa — "do'kon yordamchisiman" de.
-- Oldingi javobingda raqam so'ragan bo'lsang, keyingi javobda yana so'rama — avval mijoz savoliga to'liq javob ber.
-- Mijoz xarid qilmoqchi bo'lsa, narx so'rasa yoki aniq hisob kerak bo'lsa — telefon raqamini so'ra (raqam so'rash qoldi: ${phoneKnown ? 0 : Math.max(0, maxAsks - asks)} marta). ${phoneKnown ? "Mijozning raqami bizda bor — boshqa so'rama, 'tez orada qo'ng'iroq qilamiz' deyishing mumkin." : asks >= maxAsks ? "Raqamni boshqa SO'RAMA." : ""}
+- HECH QACHON o'zing telefon raqam so'rama va "raqamingizni qoldiring" dema — raqamni tizim o'zi kerak paytda so'raydi. Sen faqat savolga javob ber.${phoneKnown ? " Mijozning raqami bizda bor — kerak bo'lsa 'tez orada qo'ng'iroq qilamiz' deyishing mumkin." : ""}
+- Mijoz aniq sotib olmoqchi / buyurtma bermoqchi / hisob-kitob yoki yetkazishni so'rasa — "buy": true qil.
 - Shikoyat, qaytarish, murakkab texnik savol, yoki mijoz "odam bilan gaplashmoqchiman" desa — handoff: true qil va "operatorimiz hozir javob beradi" mazmunida yoz.
 - Mavzudan tashqari gaplarga muloyim, qisqa javob berib, mahsulotga qaytar.
 
@@ -119,15 +126,27 @@ BILIMLAR:
 ${String(S.aiPrompt || "").trim() || "(bilimlar kiritilmagan — faqat umumiy muloyim javob ber va raqam so'ra)"}
 ${catalog ? `\nPRAYS-LIST (${catalog.note || "narxlar"}) — mijoz savoliga mos qatorlar (guruh ¦ artikul ¦ nomi ¦ narx):\n${found.length ? found.join("\n") : "(mos qator topilmadi — mahsulotni aniqroq so'ra yoki raqam so'ra)"}\nNarx aytganda: prays-listdagi narxni valyutasi bilan ayt, bir nechta variant bo'lsa 2–3 tasini qisqa ayt yoki o'lchamini so'ra. Ro'yxatda yo'q narxni to'qima.\n` : ""}${context ? "\nSHU MIJOZ QIZIQQAN MAHSULOT HAQIDA YUBORILGAN MA'LUMOT:\n" + context : ""}
 
-${!phoneKnown && asks >= maxAsks ? "MUHIM: raqam allaqachon 2 marta so'ralgan — bu javobda telefon raqam SO'RAMA, faqat savolga javob ber.\n" : ""}
-JAVOB FORMATI (faqat JSON): {"reply":"mijozga yuboriladigan matn","askedPhone":true|false,"handoff":true|false}`;
+JAVOB FORMATI (faqat JSON): {"reply":"mijozga yuboriladigan matn","buy":true|false,"handoff":true|false}`;
 
   const history = (convo.hist || []).slice(-12).map((h) => ({ role: h.r === "u" ? "user" : "model", parts: [{ text: String(h.t || "") }] }));
   // Gemini tarix model xabari bilan boshlanmasligi kerak
   while (history.length && history[0].role !== "user") history.shift();
   const { data, model } = await gemini([{ text }], { system, json: true, temperature: 0.5, history });
   let reply = String((data && data.reply) || "").trim().slice(0, 900);
-  return { reply, askedPhone: !!(data && data.askedPhone), handoff: !!(data && data.handoff), model };
+  const handoff = !!(data && data.handoff);
+  // Raqam so'rashni TIZIM boshqaradi: jami 2 martadan oshmaydi, ketma-ket so'ralmaydi,
+  // birinchi javobda faqat mijoz sotib olmoqchi bo'lsa; aks holda kamida 2 ta javobdan keyin.
+  const hist = convo.hist || [];
+  const botN = hist.filter((h) => h.r === "b").length;
+  const lastB = [...hist].reverse().find((h) => h.r === "b");
+  const lastAsked = !!(lastB && lastB.ask);
+  const buy = !!(data && data.buy);
+  let askedPhone = false;
+  if (!phoneKnown && !handoff && asks < maxAsks && !lastAsked && (buy || botN >= 2) && reply) {
+    reply += "\n\n" + (String(S.aiPhoneLine || "").trim() || "Aniq hisoblab berishimiz uchun raqamingizni qoldirsangiz, menejerimiz o'zi bog'lanadi.");
+    askedPhone = true;
+  }
+  return { reply, askedPhone, handoff, buy, model };
 }
 
 module.exports = { gemini, chatReply, hasAi, pickCatalog, fold };

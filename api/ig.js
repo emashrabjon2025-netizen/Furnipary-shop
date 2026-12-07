@@ -330,6 +330,7 @@ async function aiAnswer(igId, sid, text, convo, S, token, rules) {
   await sendDm(igId, sid, out.reply, token).catch((e) => log("xato", "AI javobi yuborilmadi: " + e.message, bot));
   let hist = addHist(convo, "u", text);
   hist = addHist({ hist }, "b", out.reply);
+  if (out.askedPhone) hist[hist.length - 1].ask = true;
   await put("igConvos", ck, {
     bot,
     username: uname,
@@ -643,7 +644,7 @@ async function aiCatalogAction(bot, x, res) {
 async function aiTest(bot, x, res) {
   if (!hasAi()) return res.status(200).json({ ok: false, noKey: true, reason: "Vercel'da GEMINI_API_KEY qo'shilmagan" });
   const S = { ...(await settings(bot)), ...(x.prompt !== undefined ? { aiPrompt: String(x.prompt || "") } : {}) };
-  const hist = (Array.isArray(x.hist) ? x.hist : []).slice(-12).map((h) => ({ r: h.r === "b" ? "b" : "u", t: clip(h.t, 600) }));
+  const hist = (Array.isArray(x.hist) ? x.hist : []).slice(-12).map((h) => ({ r: h.r === "b" ? "b" : "u", t: clip(h.t, 600), ask: !!h.asked }));
   try {
     const out = await chatReply({ S, convo: { hist, aiAsks: Number(x.asks) || 0 }, text: clip(x.text, 600), catalog: await loadCatalog(bot) });
     return res.status(200).json({ ok: true, ...out });

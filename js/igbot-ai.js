@@ -173,7 +173,7 @@ export function mountAi(box, { api, save }) {
     hist.push({ r: "b", t: "…" });
     drawChat();
     const asks = prev.filter((h) => h.asked).length;
-    const j = await api("aiTest", { text, hist: prev.map(({ r, t }) => ({ r, t })), asks, prompt: f.aiPrompt.value });
+    const j = await api("aiTest", { text, hist: prev.map(({ r, t, asked }) => ({ r, t, asked: !!asked })), asks, prompt: f.aiPrompt.value });
     hist.pop();
     if (!j.ok) hist.push({ r: "b", t: "⚠ " + (j.reason || "xato") });
     else hist.push({ r: "b", t: j.reply, asked: j.askedPhone, note: [j.askedPhone ? "raqam so'radi" : "", j.handoff ? "🙋 operatorga o'tkazdi" : ""].filter(Boolean).join(" · ") });
