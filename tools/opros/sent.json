@@ -356,7 +356,8 @@
   "slot": "ertalab",
   "date": "2026-12-02",
   "sent_at": "2026-12-02T03:05+05:00",
-  "question": "🛋 Divan tanlashda siz uchun eng muhimi nima?"
+  "question": "🛋 Divan tanlashda siz uchun eng muhimi nima?",
+  "reported": "2026-12-09T02:50+05:00"
  },
  {
   "message_id": 15359,
@@ -441,5 +442,12 @@
   "date": "2026-12-08",
   "sent_at": "2026-12-08T20:01+05:00",
   "question": "🤔 Sizningcha, matrasni qanchada bir marta aylantirib (ag'darib) qo'yish kerak?"
+ },
+ {
+  "message_id": 15429,
+  "slot": "kunduz",
+  "date": "2026-12-09",
+  "sent_at": "2026-12-09T02:50+05:00",
+  "question": "🚪 Uyingizdagi shkaf eshiklari osilib yoki qiyshayib qolganmi?"
  }
 ]
