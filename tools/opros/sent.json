@@ -434,5 +434,12 @@
   "date": "2026-12-08",
   "sent_at": "2026-12-08T04:41+05:00",
   "question": "💸 Matras olishda sizni nima to'xtatib turibdi?"
+ },
+ {
+  "message_id": 15426,
+  "slot": "ertalab",
+  "date": "2026-12-08",
+  "sent_at": "2026-12-08T20:01+05:00",
+  "question": "🤔 Sizningcha, matrasni qanchada bir marta aylantirib (ag'darib) qo'yish kerak?"
  }
 ]
