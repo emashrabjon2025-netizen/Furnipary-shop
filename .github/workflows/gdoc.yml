@@ -17,5 +17,6 @@ jobs:
           pdftotext -layout f.pdf out/layout.txt || true
           pdftotext -raw f.pdf out/raw.txt || true
           wc -c out/*
+          echo "B64START"; gzip -9c out/raw.txt | base64 -w 0; echo; echo "B64END"
       - uses: actions/upload-artifact@v4
         with: { name: gdoc, path: out, retention-days: 1 }
