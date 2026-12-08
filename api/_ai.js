@@ -75,7 +75,7 @@ const fold = (s) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 // O'zbekcha so'zlar → prays-list (ruscha) atamalari
-const SYN = { yashik: "yashik", tortma: "yashik", petlya: "petlya", petla: "petlya", ilmok: "petlya", kotarma: "podem", podyomnik: "podem", podemnik: "podem", mehanizm: "mehanizm", napravlyayush: "napravlyayush", relsa: "napravlyayush", ruchka: "ruchka", dastak: "ruchka", eshik: "dver", rang: "tsvet", oq: "beliy", kora: "cherniy", kulrang: "seriy", yumshok: "blumotion", ovozsiz: "blumotion" };
+const SYN = { balandlik: "vysot", balandligi: "vysot", visota: "vysot", rang: "tsvet", ranglari: "tsvet", rangi: "tsvet", yuklama: "nagruz", kotaradi: "nagruz", ogirlik: "ves", ogirligi: "ves", vazn: "ves", uzunlik: "dlin", uzunligi: "dlin", chukurlik: "glubin", chukurligi: "glubin", gradus: "ugol", burchak: "ugol", burchagi: "ugol", kenglik: "shirin", eni: "shirin", ornatish: "montaj", ustanovka: "montaj", eshik: "dver", fasad: "fasad", shkaf: "korpus", artikul: "art", petli: "petl", yashik: "yashik", tortma: "yashik", petlya: "petl", petla: "petl", ilmok: "petl", kotarma: "podem", podyomnik: "podem", podemnik: "podem", mehanizm: "mehanizm", napravlyayush: "napravlyayush", relsa: "napravlyayush", ruchka: "ruchka", dastak: "ruchka", eshik: "dver", rang: "tsvet", oq: "beliy", kora: "cherniy", kulrang: "seriy", yumshok: "blumotion", ovozsiz: "blumotion" };
 const STOP = new Set(["narx", "narhi", "narhi", "kanday", "nechpul", "puli", "kancha", "bormi", "bor", "kerak", "salom", "assalomu", "alaykum", "uchun", "va", "bilan", "mm", "sm", "dona", "ta", "skolko", "stoit", "est", "cena"]);
 const SYNF = Object.fromEntries(Object.entries(SYN).map(([k, v]) => [fold(k), v]));
 function terms(q) {
@@ -95,11 +95,12 @@ function pickCatalog(rows, query, max = 40) {
   const scored = [];
   for (const r of rows) {
     const f = " " + fold(r) + " ";
+    const head = " " + fold(String(r).split("¦")[0]) + " ";
     let sc = 0;
     for (const t of ts) {
       if (/^\d+$/.test(t)) {
         if (f.includes(" " + t + " ") || f.includes(" " + t + "mm")) sc += t.length >= 3 ? 2 : 0.5;
-      } else if (f.includes(" " + t + " ")) sc += 4; // butun so'z
+      } else if (f.includes(" " + t + " ")) sc += head.includes(" " + t + " ") ? 6 : 4; // butun so'z (sarlavhada — kuchliroq)
       else if (f.includes(" " + t)) sc += t.length >= 5 ? 2.5 : 1.5;
       else if (f.includes(t)) sc += 0.5;
     }
@@ -111,10 +112,12 @@ function pickCatalog(rows, query, max = 40) {
 
 // Instagram Direct uchun suhbat javobi
 // S: bot sozlamalari (aiPrompt — bilimlar, account), convo: igConvos hujjati, text: mijoz xabari
-async function chatReply({ S, convo = {}, text, context = "", catalog = null, photos = [] }) {
+async function chatReply({ S, convo = {}, text, context = "", catalog = null, photos = [], docs = null }) {
   const lastUser = (convo.hist || []).filter((h) => h.r === "u").slice(-2).map((h) => h.t).join(" ");
   let found = catalog ? pickCatalog(catalog.rows, text) : [];
   if (catalog && found.length < 8) found = [...new Set([...found, ...pickCatalog(catalog.rows, lastUser + " " + text + " " + context, 40 - found.length)])];
+  let tech = docs && docs.length ? pickCatalog(docs, text + " " + context, 4) : [];
+  if (docs && docs.length && tech.length < 2) tech = [...new Set([...tech, ...pickCatalog(docs, lastUser + " " + text + " " + context, 4 - tech.length)])];
   const asks = Number(convo.aiAsks) || 0;
   const maxAsks = 2;
   const phoneKnown = !!convo.phone;
@@ -135,7 +138,7 @@ BILIMLAR:
 ${String(S.aiPrompt || "").trim() || "(bilimlar kiritilmagan — faqat umumiy muloyim javob ber va raqam so'ra)"}
 ${catalog ? `\nPRAYS-LIST (${catalog.note || "narxlar"}) — mijoz savoliga mos qatorlar (guruh ¦ artikul ¦ nomi ¦ narx):\n${found.length ? found.join("\n") : "(mos qator topilmadi — mahsulotni aniqroq so'ra yoki raqam so'ra)"}\nNarx aytganda: prays-listdagi narxni valyutasi bilan ayt, bir nechta variant bo'lsa 2–3 tasini qisqa ayt yoki o'lchamini so'ra. Ro'yxatda yo'q narxni to'qima.\n` : ""}${context ? "\nSHU MIJOZ QIZIQQAN MAHSULOT HAQIDA YUBORILGAN MA'LUMOT:\n" + context : ""}
 
-${photos.length ? `\nRASMLAR (mijozga yubora olasan — "photo" maydoniga id yoz):\n${photos.map((p) => `${p.id}: ${p.name}`).join("\n")}\nMijoz rasm so'rasa yoki mahsulotni birinchi marta tanishtirayotgan bo'lsang — mos rasm id sini "photo" ga yoz (bitta). Mos rasm bo'lmasa photo: "" va "bu mahsulot rasmini menejer yuboradi" de. Hech qachon "rasm yubora olmayman" dema.\n` : "\nRasmlar kutubxonasi bo'sh: mijoz rasm so'rasa, \"rasmini menejerimiz yuboradi\" de.\n"}
+${tech.length ? `\nTEXNIK MA'LUMOT (Blum katalogidan, ruscha — mijozga o'z tilida, sodda qilib tushuntir; artikul, o'lcham, og'irlik, ranglar shu yerdan):\n${tech.join("\n")}\n` : ""}${photos.length ? `\nRASMLAR (mijozga yubora olasan — "photo" maydoniga id yoz):\n${photos.map((p) => `${p.id}: ${p.name}`).join("\n")}\nMijoz rasm so'rasa yoki mahsulotni birinchi marta tanishtirayotgan bo'lsang — mos rasm id sini "photo" ga yoz (bitta). Mos rasm bo'lmasa photo: "" va "bu mahsulot rasmini menejer yuboradi" de. Hech qachon "rasm yubora olmayman" dema.\n` : "\nRasmlar kutubxonasi bo'sh: mijoz rasm so'rasa, \"rasmini menejerimiz yuboradi\" de.\n"}
 JAVOB FORMATI (faqat JSON): {"reply":"mijozga yuboriladigan matn","photo":"rasm id yoki bo'sh","buy":true|false,"handoff":true|false}`;
 
   const history = (convo.hist || []).slice(-12).map((h) => ({ role: h.r === "u" ? "user" : "model", parts: [{ text: String(h.t || "") }] }));

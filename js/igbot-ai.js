@@ -33,6 +33,20 @@ MAHSULOTLAR (qisqacha):
 - Ko'tarma mexanizmlar: AVENTOS HK top, HK-S, HK-XS, HL, HS, HF.
 - Bosib ochish: TIP-ON, TIP-ON BLUMOTION, elektr SERVO-DRIVE.
 
+TANLASH BO'YICHA MASLAHAT (mijozga sodda tushuntir):
+- Ko'tarma mexanizm (AVENTOS) shkaf balandligi (KH) va fasad og'irligiga (ruchka bilan) qarab tanlanadi. Mijozdan shkaf balandligi, eni va fasad materialini so'ra.
+  - HK-XS va HK-S — kichik, yengil fasadli yuqori shkaflar, fasad yuqoriga burilib ochiladi.
+  - HK top — eng ko'p ishlatiladigan, fasad burilib yuqoriga ochiladi, o'rta va katta fasadlar uchun.
+  - HL top — fasad tik holatda yuqoriga ko'tariladi, shkaf balandligi 300–580 mm.
+  - HS top — fasad yuqoriga ko'tarilib shkaf ustiga chiqadi, 350–800 mm.
+  - HF top — ikki qismli (buklanadigan) fasad, baland shkaflar uchun, 480–1200 mm.
+  - HKi — mexanizm shkaf yon devori ichiga yashiriladi.
+  - Ruchkasiz ochish uchun TIP-ON, elektr bilan ochish uchun SERVO-DRIVE varianti bor.
+- Petlyalar: CLIP top BLUMOTION yumshoq yopiladi (amortizator ichida), oddiy CLIP top amortizatorsiz. Turi eshik qanday turishiga qarab: nakladnoy (eshik korpus devorini to'liq yopadi), polunakladnoy (bitta devorga ikki eshik), vkladnoy (eshik korpus ichida). Ochilish burchaklari 95°, 107°, 110°, 155°, 170° va boshqalar.
+- Yashiklar: LEGRABOX — eng premium, ingichka tekis devorli; MERIVOBOX — zamonaviy, ko'p variantli; TANDEMBOX (antaro, plus, intivo) — ishonchli klassika. Uzunligi shkaf ichki chuqurligiga qarab tanlanadi (odatda 270–650 mm). Yuklama 40 yoki 70 kg variantlari bor.
+- Yashirin yo'naltiruvchilar (yog'och yashik uchun): MOVENTO (to'liq chiqadi, yumshoq yopiladi, 40/60 kg), TANDEM (30 kg, qisman yoki to'liq chiqish).
+- Texnik savollar (artikul, o'lcham, rang, montaj) uchun "TEXNIK MA'LUMOT" qismiga qara. Aniq bo'lmasa, mijozdan o'lchamlarini so'rab, menejerga o'tkaz.
+
 QO'SHIMCHA:
 - Ustalar (mebelchilar) uchun alohida shartlar bor — raqam qoldirsa menejer aytadi.`,
   furnipart: `KIM BIZ:
@@ -77,6 +91,14 @@ export function mountAi(box, { api, save }) {
       </div>
     </div>
     <div class="ai-cat">
+      <b>📘 Texnik katalog</b> <span class="pill" id="aiDocState">…</span>
+      <small class="muted">Katalog matni (.txt, har qatorda bitta bo'lim). Bot o'lcham, artikul, og'irlik, rang, qaysi mexanizm qaysi shkafga mosligi kabi savollarga shundan javob topadi.</small>
+      <div class="ai-tpl">
+        <label class="btn btn-dark btn-sm file-btn">⬆ Katalog yuklash<input type="file" id="aiDocFile" accept=".txt,text/plain" hidden /></label>
+        <button type="button" class="btn btn-line btn-sm" id="aiDocDel" hidden>🗑 O'chirish</button>
+      </div>
+    </div>
+    <div class="ai-cat">
       <b>🖼 Rasmlar</b> <span class="pill" id="aiImgState">…</span>
       <small class="muted">Bot mijoz so'raganda yoki mahsulotni tanishtirganda shu rasmlardan mosini yuboradi. Nomiga mahsulot nomini aniq yozing.</small>
       <div id="aiImgs" class="ai-imgs"></div>
@@ -106,7 +128,44 @@ export function mountAi(box, { api, save }) {
     $("#aiCatDel", box).hidden = !n;
     if (j && j.catNote && !$("#aiCatNote", box).value) $("#aiCatNote", box).value = j.catNote;
   };
+  const docState = (n) => {
+    $("#aiDocState", box).textContent = n ? `${n} ta bo'lim` : "yuklanmagan";
+    $("#aiDocState", box).className = "pill " + (n ? "ok" : "late");
+    $("#aiDocDel", box).hidden = !n;
+  };
+  $("#aiDocFile", box).addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    if (f.size > 6e6) return toast("Fayl juda katta (6 MB gacha)", "err");
+    const lines = (await f.text()).split(/\r?\n/).filter((l) => l.trim());
+    // ~600 KB lik bo'laklarga bo'lamiz (Firestore hujjat chegarasi)
+    const parts = [];
+    let cur = [], size = 0;
+    for (const l of lines) {
+      const b = new Blob([l]).size + 1;
+      if (size + b > 600000 && cur.length) parts.push(cur), (cur = []), (size = 0);
+      cur.push(l);
+      size += b;
+    }
+    if (cur.length) parts.push(cur);
+    if (parts.length > 10) return toast("Fayl juda katta", "err");
+    let last = null;
+    for (let i = 0; i < parts.length; i++) {
+      $("#aiDocState", box).textContent = `⏳ ${i + 1}/${parts.length}…`;
+      last = await api("aiDoc", { part: i, total: parts.length, text: parts[i].join("\n") });
+      if (!last.ok) return toast(last.reason || "Yuklanmadi", "err"), docState(0);
+    }
+    toast(`✅ Katalog yuklandi: ${last.count} ta bo'lim`);
+    docState(last.count);
+  });
+  $("#aiDocDel", box).addEventListener("click", async () => {
+    if (!confirm("Texnik katalog o'chirilsinmi?")) return;
+    const j = await api("aiDocDel");
+    if (j.ok) toast("Katalog o'chirildi"), docState(0);
+  });
   api("aiStatus").then((j) => {
+    docState(Number(j && j.docs) || 0);
     $("#aiNoKey", box).hidden = !!(j && j.key);
     box.dataset.key = j && j.key ? "1" : "";
     catState(j);

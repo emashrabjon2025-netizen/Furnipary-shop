@@ -330,6 +330,39 @@ async function aiImgAction(bot, x, res) {
   }
   return res.status(400).json({ ok: false });
 }
+// 📘 Texnik katalog: dvPhotos/aidoc_<bot>_0..N (har biri ≤ 700 KB)
+const docCache = {};
+async function loadDocs(bot) {
+  const c = docCache[bot];
+  if (c && Date.now() - c.at < 600000) return c.v;
+  const meta = await getOne("dvPhotos", `aidoc_${bot}`).catch(() => null);
+  let rows = [];
+  for (let i = 0; i < ((meta && meta.parts) || 0); i++) {
+    const d = await getOne("dvPhotos", `aidoc_${bot}_${i}`).catch(() => null);
+    if (d && Array.isArray(d.rows)) rows = rows.concat(d.rows);
+  }
+  docCache[bot] = { at: Date.now(), v: rows };
+  return rows;
+}
+async function aiDocAction(bot, x, res) {
+  const meta = (await getOne("dvPhotos", `aidoc_${bot}`).catch(() => null)) || {};
+  if (x.action === "aiDocDel") {
+    for (let i = 0; i < (meta.parts || 0); i++) await put("dvPhotos", `aidoc_${bot}_${i}`, { rows: [] }, false).catch(() => {});
+    await put("dvPhotos", `aidoc_${bot}`, { parts: 0, count: 0, at: Date.now() }, false);
+    delete docCache[bot];
+    return res.status(200).json({ ok: true });
+  }
+  // Fayl bo'lib-bo'lib keladi: {part, total, text}
+  const part = Number(x.part) || 0;
+  const total = Math.min(10, Number(x.total) || 1);
+  const rows = String(x.text || "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length > 20).map((l) => l.slice(0, 1600));
+  await put("dvPhotos", `aidoc_${bot}_${part}`, { kind: "aiDoc", rows }, false);
+  const counts = { ...(meta.counts || {}), [part]: rows.length };
+  const count = Object.entries(counts).filter(([k]) => Number(k) < total).reduce((a, [, v]) => a + v, 0);
+  await put("dvPhotos", `aidoc_${bot}`, { parts: total, counts, count, note: clip(x.note || "", 200), at: Date.now() }, false);
+  delete docCache[bot];
+  return res.status(200).json({ ok: true, count });
+}
 async function loadCatalog(bot) {
   const c = catCache[bot];
   if (c && Date.now() - c.at < 300000) return c.v;
@@ -360,7 +393,7 @@ async function aiAnswer(igId, sid, text, convo, S, token, rules) {
   if (rule && rule.img && rule.id && convo.ruleId !== rule.id) await sendMsg(igId, { id: sid }, card(rule, false), token).catch(() => {});
   let out;
   try {
-    out = await chatReply({ S, convo, text, context: rule ? [rule.product, rule.dm].filter(Boolean).join(": ") : "", catalog: await loadCatalog(bot), photos: await loadPhotos(bot) });
+    out = await chatReply({ S, convo, text, context: rule ? [rule.product, rule.dm].filter(Boolean).join(": ") : "", catalog: await loadCatalog(bot), photos: await loadPhotos(bot), docs: await loadDocs(bot) });
   } catch (e) {
     await log("xato", "AI: " + e.message, bot);
     out = null;
@@ -445,7 +478,7 @@ async function onComment(igId, v, S, token, rules) {
     try {
       let caption = "";
       if (mediaId) caption = ((await graph(`${mediaId}?fields=caption`, token).catch(() => ({}))) || {}).caption || "";
-      const out = await chatReply({ S, convo: (await getOne("igConvos", convoKey(bot, from.id))) || {}, text: `(Instagram postga izoh yozdi): ${text}`, context: caption ? "Mijoz izoh yozgan post matni: " + clip(caption, 600) : "", catalog: await loadCatalog(bot), photos: [] });
+      const out = await chatReply({ S, convo: (await getOne("igConvos", convoKey(bot, from.id))) || {}, text: `(Instagram postga izoh yozdi): ${text}`, context: caption ? "Mijoz izoh yozgan post matni: " + clip(caption, 600) : "", catalog: await loadCatalog(bot), photos: [], docs: await loadDocs(bot) });
       if (out && out.reply) rule = { id: "", product: "", dm: out.reply, ai: true };
     } catch (e) {
       await log("xato", "AI (izoh): " + e.message, bot);
@@ -710,7 +743,7 @@ async function aiTest(bot, x, res) {
   const S = { ...(await settings(bot)), ...(x.prompt !== undefined ? { aiPrompt: String(x.prompt || "") } : {}) };
   const hist = (Array.isArray(x.hist) ? x.hist : []).slice(-12).map((h) => ({ r: h.r === "b" ? "b" : "u", t: clip(h.t, 600), ask: !!h.asked }));
   try {
-    const out = await chatReply({ S, convo: { hist, aiAsks: Number(x.asks) || 0 }, text: clip(x.text, 600), catalog: await loadCatalog(bot), photos: await loadPhotos(bot) });
+    const out = await chatReply({ S, convo: { hist, aiAsks: Number(x.asks) || 0 }, text: clip(x.text, 600), catalog: await loadCatalog(bot), photos: await loadPhotos(bot), docs: await loadDocs(bot) });
     return res.status(200).json({ ok: true, ...out });
   } catch (e) {
     return res.status(200).json({ ok: false, reason: e.message });
@@ -722,9 +755,10 @@ async function adminAction(a, res) {
   const bot = cleanBot(a.bot);
   const tokDoc = docOf("igtoken", bot);
   if (a.action === "aiTest") return aiTest(bot, a, res);
-  if (a.action === "aiStatus") return res.status(200).json({ ok: true, key: hasAi(), catalog: ((await loadCatalog(bot)) || { rows: [] }).rows.length, catNote: ((await loadCatalog(bot)) || {}).note || "" });
+  if (a.action === "aiStatus") return res.status(200).json({ ok: true, key: hasAi(), catalog: ((await loadCatalog(bot)) || { rows: [] }).rows.length, catNote: ((await loadCatalog(bot)) || {}).note || "", docs: ((await getOne("dvPhotos", "aidoc_" + bot).catch(() => null)) || {}).count || 0 });
   if (a.action === "aiCatalog" || a.action === "aiCatalogDel") return aiCatalogAction(bot, a, res);
   if (/^aiImg/.test(a.action || "")) return aiImgAction(bot, a, res);
+  if (a.action === "aiDoc" || a.action === "aiDocDel") return aiDocAction(bot, a, res);
 
   if (a.action === "saveToken") {
     const token = String(a.token || "").trim();
@@ -843,9 +877,10 @@ async function clientAction(c, res) {
   if (me.active === false) return res.status(403).json({ ok: false, reason: "panelingiz vaqtincha to'xtatilgan — administratorga murojaat qiling" });
   const tokDoc = docOf("igtoken", uid);
   if (c.action === "aiTest") return aiTest(uid, c, res);
-  if (c.action === "aiStatus") return res.status(200).json({ ok: true, key: hasAi(), catalog: ((await loadCatalog(uid)) || { rows: [] }).rows.length, catNote: ((await loadCatalog(uid)) || {}).note || "" });
+  if (c.action === "aiStatus") return res.status(200).json({ ok: true, key: hasAi(), catalog: ((await loadCatalog(uid)) || { rows: [] }).rows.length, catNote: ((await loadCatalog(uid)) || {}).note || "", docs: ((await getOne("dvPhotos", "aidoc_" + uid).catch(() => null)) || {}).count || 0 });
   if (c.action === "aiCatalog" || c.action === "aiCatalogDel") return aiCatalogAction(uid, c, res);
   if (/^aiImg/.test(c.action || "")) return aiImgAction(uid, c, res);
+  if (c.action === "aiDoc" || c.action === "aiDocDel") return aiDocAction(uid, c, res);
 
   // Instagram bilan kirishdan qaytgan "code" → muddatsiz token
   if (c.action === "connect") {
@@ -973,6 +1008,7 @@ module.exports = async (req, res) => {
           reply1: String((S.commentReplies || [])[0] || "").slice(0, 40),
           aiPrompt: String(S.aiPrompt || "").length,
           catalog: (cat && cat.rows && cat.rows.length) || 0,
+          docs: (((await getOne("dvPhotos", "aidoc_" + bot).catch(() => null)) || {}).count) || 0,
           logs: logs.map((l) => ({ at: new Date(l.at || 0).toISOString().slice(5, 16), kind: l.kind, text: ["xato", "o'chiq", "sozlama", "ai", "operator"].includes(l.kind) ? String(l.text || "").replace(/@[\w.]+/g, "@…").slice(0, 160) : "" })),
         });
       }
