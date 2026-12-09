@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Instagram bot — FURNIPART</title>
+  <link rel="icon" href="img/logo.png" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/admin.css?v=10" />
+  <link rel="apple-touch-icon" href="/img/app-admin-180.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Insta bot" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+</head>
+<body class="admin">
+  <header class="topbar">
+    <div class="wrap topbar-in">
+      <a class="brand" href="/admin">
+        <img src="img/logo-mark.png" alt="" width="32" height="32" />
+        <span class="brand-text"><span><b>FURNI</b>PART</span><small>Instagram bot · @furnipart.uz</small></span>
+      </a>
+      <div class="btn-row">
+        <a class="btn btn-sm btn-ghost" href="/admin">← Admin</a>
+        <button class="btn btn-sm btn-ghost" id="logout" hidden>Chiqish</button>
+      </div>
+    </div>
+  </header>
+
+  <section id="loginView" class="wrap login" hidden>
+    <form id="loginForm" class="panel">
+      <h1>🤖 Instagram bot</h1>
+      <p class="muted small">Admin email va parolingiz bilan kiring.</p>
+      <label>Email<input name="email" type="email" required autocomplete="username" /></label>
+      <label>Parol<input name="password" type="password" required autocomplete="current-password" /></label>
+      <button class="btn btn-yellow btn-block" type="submit">Kirish</button>
+      <p class="hint" id="loginMsg"></p>
+    </form>
+  </section>
+
+  <section id="appView" class="wrap" hidden>
+    <div id="tab-igbot">
+      <div class="igx">
+        <nav class="igx-nav" id="igxNav" aria-label="Bot bo'limlari">
+          <button type="button" data-sec="auto"><span class="i">⚡</span><span class="l">Avtomatizatsiyalar</span><span class="s">Avto</span></button>
+          <button type="button" data-sec="kw"><span class="i">🔤</span><span class="l">Kalit so'zlar</span><span class="s">Kalit</span></button>
+          <button type="button" data-sec="hisobot"><span class="i">📊</span><span class="l">Hisobot</span><span class="s">Hisobot</span></button>
+          <button type="button" data-sec="nomer"><span class="i">📞</span><span class="l">Nomerlar</span><span class="s">Nomer</span></button>
+          <button type="button" data-sec="ulanish"><span class="i">🔌</span><span class="l">Instagramga ulanish</span><span class="s">Ulanish</span></button>
+          <button type="button" data-sec="jurnal"><span class="i">📜</span><span class="l">Jurnal</span><span class="s">Jurnal</span></button>
+          <hr />
+          <button type="button" data-sec="ai"><span class="i">🧠</span><span class="l">AI suhbat</span><span class="s">AI</span></button>
+          <button type="button" data-sec="panels"><span class="i">👥</span><span class="l">Bot panellari</span><span class="s">Panel</span></button>
+        </nav>
+        <div class="igx-main">
+          <div class="igx-top"><b id="igxTitle"></b><span class="igx-state"><span id="igState2" class="pill"></span></span></div>
+        <div class="panel" data-sec="ulanish">
+          <h2>🤖 Instagram bot <span id="igState" class="pill"></span></h2>
+          <label class="switch"><input type="checkbox" id="igEnabled" /> Bot yoqilgan</label>
+          <p class="muted small">Izoh yozganga izoh ostida javob beradi, Direct'ga ma'lumot yuborib raqam so'raydi. Raqam kelsa — Lidlar bo'limiga tushadi va operatorga biriktiriladi. Yoqishdan oldin ChatPlace'dagi izoh avtomatlashtirishlarini o'chiring, aks holda mijozga ikki marta yoziladi.</p>
+          <div id="igStatus" class="small muted">Ulanish holatini ko'rish uchun tugmani bosing.</div>
+          <div class="btn-row"><button type="button" class="btn btn-line btn-sm" id="igCheck">🔄 Ulanishni tekshirish</button></div>
+        </div>
+        <div class="panel" data-sec="ulanish">
+          <h2>🔑 Meta bilan ulash</h2>
+          <p class="small">Callback URL: <code>https://furnipart-shop.vercel.app/api/ig</code></p>
+          <p class="small">Verify token: <code id="igVerify">…</code></p>
+          <form id="igTokenForm" class="pform">
+            <label>Instagram access token<textarea name="token" rows="3" placeholder="Meta → API setup → Generate token (tokenni shu yerga qo'ying)"></textarea></label>
+            <button class="btn btn-dark" type="submit">Tokenni saqlash va tekshirish</button>
+          </form>
+          <form id="igSecretForm" class="pform">
+            <label>Instagram App Secret <small class="muted" id="igSecretState"></small><input name="secret" autocomplete="off" placeholder="32 belgili kalit (xavfsizlik uchun)" /></label>
+            <button class="btn btn-line btn-sm" type="submit">Saqlash</button>
+          </form>
+        </div>
+        <div class="panel" data-sec="auto kw">
+          <h2 id="kwHead">🔤 Kalit so'zlar</h2>
+          <p class="muted small">Izoh yoki Direct'da shu so'zlardan biri bo'lsa, bot javob beradi. Bir nechta so'zni vergul bilan yozing. <b>*</b> — har qanday izoh.</p>
+          <div class="kw-bar">
+            <div class="kw-tabs" id="kwTabs" role="tablist"></div>
+            <div class="kw-tools">
+              <input type="search" id="kwSearch" placeholder="🔍 Qidirish: so'z, mahsulot, matn" autocomplete="off" />
+              <button type="button" class="btn btn-yellow btn-sm" id="kwNew">➕ Yangi qoida</button>
+            </div>
+          </div>
+          <div id="igRules" class="ig-rules"></div>
+          <div id="kwFormBox" class="kw-form" hidden>
+          <div class="kw-form-head"><h3 id="kwFormTitle">➕ Yangi qoida</h3><button type="button" class="btn btn-line btn-sm" id="kwClose">✕ Yopish</button></div>
+          <form id="igRuleForm" class="pform">
+            <input type="hidden" name="id" />
+            <label>Kalit so'zlar<input name="keywords" maxlength="300" placeholder="matras, матрас, matrass" /></label>
+            <label>Mahsulot (CRM'ga yoziladi)<input name="product" maxlength="120" placeholder="Ortopedik matras" /></label>
+            <label>Direct'ga yuboriladigan xabar<textarea name="dm" rows="4" maxlength="900" placeholder="Assalomu alaykum! …"></textarea></label>
+            <p class="muted small">Xabar oxiriga raqam so'rash matni o'zi qo'shiladi.</p>
+            <fieldset class="ig-card-box">
+              <legend>🖼 Rasmli karta (ixtiyoriy)</legend>
+              <p class="muted small">Rasm qo'ysangiz, izoh yozganga avval rasm, sarlavha va <b>"Batafsil ma'lumot"</b> tugmasi bor karta boradi. Mijoz tugmani bossa yoki biror narsa yozsa — yuqoridagi xabar va raqam so'rash yuboriladi.</p>
+              <div class="ig-img-pick">
+                <img id="igImgPrev" alt="" hidden />
+                <div class="btn-row">
+                  <label class="btn btn-line btn-sm">📷 Rasm tanlash<input type="file" id="igImgFile" accept="image/*" hidden /></label>
+                  <button type="button" class="btn btn-red btn-sm" id="igImgDel" hidden>Rasmni olib tashlash</button>
+                </div>
+              </div>
+              <label>Karta sarlavhasi (80 belgigacha)<input name="cardTitle" maxlength="80" placeholder="Ortopedik matras — 5 yil kafolat" /></label>
+              <label>Karta ostidagi qisqa matn (80 belgigacha)<input name="cardText" maxlength="80" placeholder="O'zbekiston bo'ylab dastavka bor" /></label>
+              <div class="two">
+                <label>Tugma matni (20 belgigacha)<input name="btn" maxlength="20" placeholder="Batafsil ma'lumot" /></label>
+                <label>Sayt havolasi (ixtiyoriy)<input name="link" type="url" maxlength="300" placeholder="https://furnipart-shop.vercel.app/?k=matras" /></label>
+              </div>
+            </fieldset>
+            <div class="btn-row"><button class="btn btn-yellow" type="submit">Saqlash</button><button class="btn btn-line" type="reset">Tozalash</button></div>
+          </form>
+          </div>
+        </div>
+        <div class="panel" id="igAiBox" data-sec="ai"></div>
+        <div class="panel" data-sec="auto">
+          <h2>📋 Direct menyusi <small class="muted" id="iceState"></small></h2>
+          <p class="small muted">Mijoz sizga birinchi marta Direct ochganda xabar maydoni ustida 4 tagacha tayyor tugma chiqadi (telefonda). Bosilsa — bog'langan kalit so'z qoidasining kartasi va xabari, yoki pastdagi javob boradi, keyin bot raqam so'raydi.</p>
+          <form id="iceForm" class="pform"><div id="iceRows"></div>
+            <div class="row-actions">
+              <button class="btn btn-dark" type="submit">Saqlash va Instagram'ga yuborish</button>
+              <button class="btn btn-line" type="button" id="iceOff">Menyuni o'chirish</button>
+            </div>
+          </form>
+        </div>
+        <div class="panel" data-sec="auto">
+          <h2>✍️ Bot matnlari</h2>
+          <form id="igTextForm" class="pform">
+            <label>Izoh ostiga javoblar (har qatorga bittasi; hammasi bir martadan ishlatilmaguncha takrorlanmaydi)<textarea name="commentReplies" rows="10"></textarea><small class="muted" id="igReplyCount"></small></label>
+            <label>Raqam so'rash<textarea name="askPhone" rows="2"></textarea></label>
+            <label>Mijoz keyingi kunlarda raqamsiz yozsa (bir marta yuboriladi)<textarea name="askAgain" rows="2"></textarea></label>
+            <label>Raqam olingach<textarea name="thanks" rows="2"></textarea></label>
+            <label>Raqami allaqachon bor mijozga<textarea name="known" rows="2"></textarea></label>
+            <label>Umumiy xabar (qoidada xabar bo'lmasa)<textarea name="defaultDm" rows="2"></textarea></label>
+            <label class="switch"><input type="checkbox" name="replyAll" /> Kalit so'z bo'lmasa ham har bir izohga javob berish</label>
+            <label>Instagram akkaunt nomi (CRM'da)<input name="account" placeholder="furnipart.uz" /></label>
+            <button class="btn btn-dark" type="submit">Saqlash</button>
+          </form>
+        </div>
+        <div class="panel" data-sec="panels">
+          <h2>👥 Bot panellari <small class="muted" id="igClientCount"></small></h2>
+          <p class="muted small">Boshqa Instagram akkauntlar uchun <b>alohida bot paneli</b>. Har biriga login va parol berasiz — egasi <b>furnipart-shop.vercel.app/igbot</b> ga kiradi, "Instagram akkauntni ulash" tugmasi bilan o'z akkauntini ulaydi va botini o'zi boshqaradi. Uning lidlari faqat o'z panelida ko'rinadi.</p>
+          <div id="igClients" class="ig-list"></div>
+          <form id="igClientForm" class="pform">
+            <h3>➕ Yangi bot paneli</h3>
+            <label>Nomi (akkaunt yoki do'kon)<input name="name" required maxlength="60" placeholder="Masalan: @furnipart_uz yoki Blum Fergana" /></label>
+            <div class="two">
+              <label>Email (login)<input name="email" type="email" required autocomplete="off" placeholder="blum@furnipart.uz" /></label>
+              <label>Parol (kamida 6 belgi)<input name="password" required minlength="6" autocomplete="new-password" /></label>
+            </div>
+            <button class="btn btn-yellow" type="submit">Panel ochish</button>
+          </form>
+        </div>
+        <div class="panel" data-sec="hisobot">
+          <h2>📊 Hisobot <small class="muted" id="repNote"></small></h2>
+          <div id="igReport"></div>
+        </div>
+        <div class="panel" data-sec="nomer">
+          <h2>📞 Nomerlar <small class="muted" id="phCount"></small></h2>
+          <div class="kw-tools"><input type="search" id="phSearch" placeholder="🔍 Raqam, nik yoki mahsulot" autocomplete="off" /><button type="button" class="btn btn-line btn-sm" id="phCopy">📋 Nusxa olish</button></div>
+          <div id="igPhones" class="ig-list"></div>
+        </div>
+        <div class="panel" data-sec="nomer">
+          <h2>💬 So'nggi suhbatlar</h2>
+          <div id="igConvos" class="ig-list"></div>
+        </div>
+        <div class="panel" data-sec="jurnal">
+          <h2>📜 Jurnal</h2>
+          <div id="igLog" class="ig-list"></div>
+        </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <script type="module">
+    import { auth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "./js/firebase.js";
+    import { ADMIN_UIDS } from "./js/config.js";
+    const $ = (s) => document.querySelector(s);
+    $("#loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("#loginMsg").textContent = "";
+      try {
+        await signInWithEmailAndPassword(auth, e.target.email.value.trim(), e.target.password.value);
+      } catch (_) {
+        $("#loginMsg").textContent = "Email yoki parol noto'g'ri.";
+      }
+    });
+    $("#logout").addEventListener("click", () => signOut(auth));
+    onAuthStateChanged(auth, (u) => {
+      const ok = !!u && ADMIN_UIDS.includes(u.uid);
+      $("#loginView").hidden = ok;
+      $("#appView").hidden = !ok;
+      $("#logout").hidden = !u;
+      if (u && !ok) $("#loginMsg").textContent = "Bu akkaunt admin emas.";
+    });
+  </script>
+  <script type="module" src="js/igbot-admin.js?v=21"></script>
+</body>
+</html>
