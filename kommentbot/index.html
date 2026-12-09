@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Komment Bot — Instagram izohlariga avtomatik javob</title>
+<meta name="description" content="Komment Bot Instagram izohlariga o'zi javob beradi, Direct'ga ma'lumot yuboradi va mijozning telefon raqamini oladi. Lidlar shaxsiy panelda.">
+<meta property="og:title" content="Komment Bot — Instagram izohlariga avtomatik javob">
+<meta property="og:description" content="Izohga javob, Direct'ga mahsulot kartasi va mijoz raqami — hammasi avtomatik.">
+<meta name="theme-color" content="#ff5a36">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Crect width='34' height='34' rx='10' fill='%23ff5a36'/%3E%3Cpath d='M9 12h16v9h-8l-5 4v-4H9z' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:#fff;color:#121212;font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+h1,h2,.d{font-family:Onest,system-ui,sans-serif}
+h1,h2{margin:0;font-weight:800;line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(36px,5vw,54px)}
+h2{font-size:clamp(30px,4vw,40px)}
+p{margin:0}
+.band{padding:clamp(40px,6vw,80px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.col{display:flex;flex-direction:column;gap:32px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;border-radius:14px;font-weight:600;text-decoration:none;transition:filter .15s}
+.btn:hover{filter:brightness(.93)}
+.btn:focus-visible,a:focus-visible{outline:3px solid #121212;outline-offset:3px}
+.or{background:#ff5a36;color:#fff}
+.bk{background:#121212;color:#fff}
+.wh{background:#fff;color:#121212}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+header{padding:18px max(5vw,16px);border-bottom:1px solid #ececec}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;text-decoration:none}
+nav{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px;font-weight:500}
+nav a{text-decoration:none;padding:6px 0}
+nav a:hover{color:#e2441f}
+
+.hero{background:#fff4ef}
+.hero .wrap{display:flex;flex-wrap:wrap;gap:48px;align-items:center}
+.hero .txt{flex:1 1 440px;display:flex;flex-direction:column;gap:22px}
+.lead{font-size:19px;max-width:34em;color:#3a3a3a}
+.small{font-size:15px;color:#555}
+.phone-wrap{flex:1 1 340px;display:flex;justify-content:center}
+.phone{width:min(330px,100%);border-radius:40px;background:#121212;padding:12px;box-shadow:0 30px 60px -30px rgba(80,30,10,.45)}
+.scr{border-radius:30px;background:#fff;padding:18px 16px;display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:1.4}
+.lbl{font-weight:600;font-size:13px;color:#666}
+.cm{display:flex;gap:10px}
+.av{flex:none;width:30px;height:30px;border-radius:50%;background:#ffd2c4}
+.bub{align-self:flex-start;max-width:84%;padding:10px 12px;border-radius:18px;background:#f1f1f1}
+.card{padding:0;overflow:hidden}
+.card div:first-child{height:90px;background:#ffe1d6;display:flex;align-items:center;justify-content:center;color:#b23a1b;font-weight:600}
+.card div:last-child{padding:10px 12px}
+.me{align-self:flex-end;background:#ff5a36;color:#fff}
+.ok{align-self:center;padding:6px 12px;border-radius:99px;background:#e8f7ee;color:#17703f;font-weight:600;font-size:13px}
+
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.step{padding:24px;border-radius:20px;background:#f6f6f4;display:flex;flex-direction:column;gap:10px}
+.num{width:44px;height:44px;border-radius:12px;background:#ff5a36;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}
+.step b{font-family:Onest,sans-serif;font-size:20px}
+.step span{color:#4a4a4a;font-size:16px}
+
+.dark{background:#121212;color:#fff}
+.feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px 36px}
+.feat{display:flex;gap:14px}
+.feat svg{flex:none;margin-top:3px}
+.feat b{display:block;font-weight:600;font-size:18px}
+.feat span{color:#c4c4c4;font-size:16px}
+
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
+.plan{padding:28px;border-radius:24px;background:#fff;display:flex;flex-direction:column;gap:16px;border:1px solid #f0d8cf}
+.plan.top{background:#121212;color:#fff;border-color:#121212}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ph b{font-family:Onest,sans-serif;font-size:22px}
+.tag{padding:4px 10px;border-radius:99px;background:#ff5a36;color:#fff;font-size:13px;font-weight:600;white-space:nowrap}
+.price{font-family:Onest,sans-serif;font-weight:800;font-size:40px;white-space:nowrap}
+.per{font-size:16px;opacity:.75}
+.for{font-size:16px;opacity:.85}
+.plan ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;flex-grow:1}
+.plan li{display:flex;gap:10px;font-size:16px}
+.plan li::before{content:"✓";color:#ff5a36;font-weight:700}
+.plan .btn{width:100%}
+
+.cta{background:#ff5a36;color:#fff}
+.cta .wrap{display:flex;flex-wrap:wrap;gap:28px;align-items:center;justify-content:space-between}
+.cta .txt{flex:1 1 420px;display:flex;flex-direction:column;gap:10px}
+.tel{font-family:Onest,sans-serif;font-weight:700;font-size:26px;white-space:nowrap;text-decoration:none}
+footer{padding:24px max(5vw,16px);background:#121212;color:#c4c4c4;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+@media(max-width:600px){.btn{flex:1 1 100%}nav{display:none}.lead{font-size:17px}}
+</style>
+</head>
+<body>
+
+<header>
+<div class="wrap">
+<a class="logo d" href="#">
+<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#ff5a36"/><path d="M9 12h16v9h-8l-5 4v-4H9z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg>
+Komment Bot</a>
+<nav aria-label="Bo'limlar">
+<a href="#qanday">Qanday ishlaydi</a>
+<a href="#imkoniyat">Imkoniyatlar</a>
+<a href="#tarif">Tariflar</a>
+<a href="#aloqa">Aloqa</a>
+</nav>
+</div>
+</header>
+
+<main>
+<section class="band hero">
+<div class="wrap">
+<div class="txt">
+<h1>Instagram izohlariga bot o'zi javob beradi va mijoz raqamini oladi</h1>
+<p class="lead">Mijoz postga «narxi?» deb yozadi — Komment Bot izohga javob qaytaradi, Direct'ga ma'lumot yuboradi va telefon raqamini so'raydi. Siz esa tayyor lidni panelda ko'rasiz.</p>
+<div class="row">
+<a class="btn or" href="tel:+998902327158">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.8 2z"/></svg>
+Qo'ng'iroq qilish</a>
+<a class="btn bk" href="https://t.me/the_D_I_Y_O_R" target="_blank" rel="noopener">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 4 3 11l6 2 2 6 3-4 5 4z"/><path d="m9 13 8-6"/></svg>
+Telegram'da yozish</a>
+</div>
+<p class="small">+998 90 232 71 58 · O'rnatishda yordam beramiz</p>
+</div>
+<div class="phone-wrap">
+<div class="phone" role="img" aria-label="Namuna: izohga javob va Direct suhbati">
+<div class="scr">
+<div class="lbl">Izohlar</div>
+<div class="cm"><div class="av"></div><div><b>aziza_shop</b> narxi qancha?</div></div>
+<div class="cm" style="padding-left:26px"><div class="av" style="width:26px;height:26px;background:#ff5a36"></div><div><b>sizning_dokon</b> @aziza_shop salom! Ma'lumotni Direct'ga yubordik</div></div>
+<div style="height:1px;background:#eee;margin:4px 0"></div>
+<div class="lbl">Direct</div>
+<div class="bub card"><div>Mahsulot kartasi</div><div>Narxi, ranglari va yetkazib berish haqida.</div></div>
+<div class="bub">Telefon raqamingizni qoldiring, o'zimiz qo'ng'iroq qilamiz.</div>
+<div class="bub me">+998 90 123 45 67</div>
+<div class="ok">Yangi lid panelga tushdi</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="qanday">
+<div class="wrap col">
+<h2>4 qadamda mijoz sizga keladi</h2>
+<div class="steps">
+<div class="step"><div class="num d">1</div><b>Mijoz izoh yozadi</b><span>«Narxi?», «paqir», «info» — siz belgilagan kalit so'zlar.</span></div>
+<div class="step"><div class="num d">2</div><b>Bot izohga javob beradi</b><span>Nikneymini belgilab, har safar boshqacha so'z bilan.</span></div>
+<div class="step"><div class="num d">3</div><b>Direct'ga ma'lumot boradi</b><span>Rasmli karta, narx va tafsilotlar bilan.</span></div>
+<div class="step"><div class="num d">4</div><b>Raqam panelga tushadi</b><span>Mijoz raqamini qoldiradi, siz qo'ng'iroq qilasiz.</span></div>
+</div>
+</div>
+</section>
+
+<section class="band dark" id="imkoniyat">
+<div class="wrap col">
+<h2>Nimalar qila oladi</h2>
+<div class="feats" id="feats"></div>
+</div>
+</section>
+
+<section class="band hero" id="tarif">
+<div class="wrap col">
+<div style="display:flex;flex-direction:column;gap:8px">
+<h2>Tariflar</h2>
+<p class="small">Bitta Instagram akkaunt uchun, oylik to'lov.</p>
+</div>
+<div class="plans">
+<div class="plan">
+<div class="ph"><b>Boshlang'ich</b></div>
+<div><span class="price">149 000</span> <span class="per">so'm / oy</span></div>
+<p class="for">Endi boshlayotgan sahifalar uchun</p>
+<ul><li>10 tagacha kalit so'z</li><li>Izohga javob + Direct</li><li>Raqam so'rash</li><li>Lidlar paneli</li></ul>
+<a class="btn bk" href="https://t.me/the_D_I_Y_O_R" target="_blank" rel="noopener">Ulanish uchun yozish</a>
+</div>
+<div class="plan top">
+<div class="ph"><b>Biznes</b><span class="tag">Ko'p tanlanadi</span></div>
+<div><span class="price">299 000</span> <span class="per">so'm / oy</span></div>
+<p class="for">Faol savdo qiladigan do'konlar uchun</p>
+<ul><li>Cheksiz kalit so'zlar</li><li>Rasmli mahsulot kartalari</li><li>Har bir post uchun avtomatlashtirish</li><li>15 xil javob va @nikneym</li><li>Ertasi kuni eslatma</li></ul>
+<a class="btn or" href="https://t.me/the_D_I_Y_O_R" target="_blank" rel="noopener">Ulanish uchun yozish</a>
+</div>
+<div class="plan">
+<div class="ph"><b>To'liq xizmat</b></div>
+<div><span class="price">499 000</span> <span class="per">so'm / oy</span></div>
+<p class="for">Hammasini biz sozlab beramiz</p>
+<ul><li>Biznes tarifidagi hammasi</li><li>Akkauntni o'zimiz ulaymiz</li><li>Matn va kartalarni yozib beramiz</li><li>Har oy sozlamalarni yangilash</li></ul>
+<a class="btn bk" href="https://t.me/the_D_I_Y_O_R" target="_blank" rel="noopener">Ulanish uchun yozish</a>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band cta" id="aloqa">
+<div class="wrap">
+<div class="txt">
+<h2>Botni bugun ulaymiz</h2>
+<p style="font-size:18px">Qo'ng'iroq qiling yoki Telegram'da yozing — akkauntingizni o'zimiz ulab, birinchi kalit so'zlarni birga sozlaymiz.</p>
+<a class="tel" href="tel:+998902327158">+998 90 232 71 58</a>
+</div>
+<div class="row">
+<a class="btn wh" href="tel:+998902327158">Qo'ng'iroq qilish</a>
+<a class="btn bk" href="https://t.me/the_D_I_Y_O_R" target="_blank" rel="noopener">Telegram'da yozish</a>
+</div>
+</div>
+</section>
+</main>
+
+<footer>
+<div class="wrap">
+<div>© 2026 Komment Bot — Instagram uchun izoh va Direct avtomatlashtirish</div>
+<div>Ish vaqti: 8:00–18:00</div>
+</div>
+</footer>
+
+<script>
+{
+const feats=[
+['15 xil takrorlanmas javob',"Izohlarga javoblar ketma-ket bir xil bo'lib qolmaydi."],
+["@nikneym bilan murojaat","Har bir javobda mijozning nomi belgilanadi."],
+['Rasmli mahsulot kartasi',"Direct'ga rasm, matn va «Batafsil» tugmasi boradi."],
+['Har bir post uchun alohida',"Bitta yoki bir nechta videoga o'z javoblarini bog'lang."],
+['Kirill va lotinni tushunadi',"«пакир», «paqir», «pakir» — barchasi bitta so'z."],
+["Raqamni o'zi so'raydi","Javob bo'lmasa, ertasi kuni bir marta muloyim eslatadi."],
+['Lidlar paneli',"Yangi, bog'lanildi, sotildi — har bir mijoz holati."],
+['Shaxsiy login-parol',"Panelingizga telefondan ham kirasiz, boshqalar ko'rmaydi."]
+];
+const tick='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ff7a5c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>';
+document.getElementById('feats').innerHTML=feats.map(([t,d])=>`<div class="feat">${tick}<div><b>${t}</b><span>${d}</span></div></div>`).join('');
+}
+</script>
+</body>
+</html>
