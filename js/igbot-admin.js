@@ -54,6 +54,40 @@ const SAMPLES = [
 ];
 
 let S = { ...DEFAULTS };
+
+// 📋 Direct menyusi — FURNIPART asosiy mahsulotlari (qoida topilsa unga bog'lanadi, bo'lmasa o'z javobi)
+const ICE_DEFAULTS = [
+  { question: "🛏 Matras narxlari", match: /matras|матрас/i, answer: "Matraslarimiz 5 yil kafolat bilan. Istalgan o'lchamda buyurtma asosida ham tayyorlaymiz. O'zbekiston bo'ylab dastavka bor." },
+  { question: "🔩 Blum furnitura", match: /blum|блюм/i, answer: "Biz Vodiy bo'yicha Blum rasmiy dilerimiz. Blum mahsulotlariga 30 yillik kafolat — mebelingizdan ham uzoq yashaydi. Xarid summasiga qarab chegirma: 100$ dan −5%, 500$ dan −7%, 800$ dan −9%, 1000$ dan −11%." },
+  { question: "🍳 Higold oshxona mexanizmlari", match: /higold|хиголд/i, answer: "Higold oshxona mexanizmlari — 10 yil kafolat bilan. Qaysi mexanizm kerakligini yozing, rasm va narxini yuboramiz." },
+  { question: "🛋 Divan (karavot) qismlari", match: /divan|karavot|диван/i, answer: "Divan (karavot) qismlarini o'zimiz tayyorlaymiz: faqat bosh tomoni yoki to'liq to'plam (bosh + yon + oyoq tomonlari). Porolonga 1 yil kafolat." },
+];
+function iceItems() {
+  if (Array.isArray(S.iceBreakers) && S.iceBreakers.length) return S.iceBreakers;
+  return ICE_DEFAULTS.map((d) => {
+    const r = rules.find((x) => d.match.test(`${x.product || ""} ${x.keywords || ""}`));
+    return { question: d.question, ruleId: r ? r.id : "", answer: d.answer };
+  });
+}
+function renderIce() {
+  const f = $("#iceForm");
+  if (!f || (document.activeElement && f.contains(document.activeElement))) return;
+  const items = iceItems();
+  const opts = (sel) => `<option value="">— o'z javobi (pastda) —</option>` + rules.map((r) => `<option value="${esc(r.id)}"${r.id === sel ? " selected" : ""}>${esc(r.product || String(r.keywords || "").slice(0, 40) || "qoida")}${r.img ? " 🖼" : ""}</option>`).join("");
+  $("#iceRows").innerHTML = [0, 1, 2, 3]
+    .map((i) => {
+      const it = items[i] || {};
+      return `<fieldset class="ice-row" style="border:1px solid #e5e5e5;border-radius:12px;padding:10px 12px;margin:0 0 10px">
+        <legend class="small muted">Tugma ${i + 1}</legend>
+        <label>Tugma matni (80 belgigacha; bo'sh qoldirsangiz chiqmaydi)<input name="q${i}" maxlength="80" value="${esc(it.question || "")}" /></label>
+        <label>Bosilganda yuboriladi<select name="r${i}">${opts(it.ruleId || "")}</select></label>
+        <label>O'z javobi (qoida tanlanmasa)<textarea name="a${i}" rows="2">${esc(it.answer || "")}</textarea></label>
+      </fieldset>`;
+    })
+    .join("");
+  const saved = Array.isArray(S.iceBreakers) && S.iceBreakers.length;
+  $("#iceState").textContent = S.iceSentAt ? `· Instagram'da: ${S.iceCount || 0} ta tugma` : saved ? "· saqlangan, yuborilmagan" : "· namuna";
+}
 let formImg = null;
 let picker = null; // 📌 post tanlash // null — o'zgarmadi, "" — olib tashlandi, "data:..." — yangi rasm
 let formImgOld = "";
@@ -84,6 +118,7 @@ const saveS = (data) => setDoc(doc(db, "crmSettings", "igbot"), data, { merge: t
 
 let renderAi = null;
 function renderSettings() {
+  renderIce();
   if (!renderAi) renderAi = mountAi($("#igAiBox"), { api: (action, x = {}) => api(action, { bot: "main", ...x }), save: saveS });
   renderAi(S);
   $("#igEnabled").checked = !!S.enabled;
@@ -101,6 +136,7 @@ function renderSettings() {
 }
 
 function renderRules() {
+  renderIce();
   $("#igRules").innerHTML = rules.length
     ? rules
         .map(
@@ -187,6 +223,33 @@ function bind() {
     await saveS({ appSecret: v });
     e.target.reset();
     toast("App Secret saqlandi");
+  });
+
+  // 📋 Direct menyusi
+  const sendIce = async (items) => {
+    await saveS({ iceBreakers: items });
+    const r = await api("ice", { bot: "main" });
+    if (!r.ok) return toast("Instagram'ga yuborilmadi: " + (r.reason || "xato"), "err");
+    await saveS({ iceSentAt: new Date().toISOString(), iceCount: r.count });
+    toast(r.count ? `Direct menyusi yangilandi: ${r.count} ta tugma ✓` : "Direct menyusi o'chirildi");
+  };
+  $("#iceForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const items = [0, 1, 2, 3].map((i) => ({ question: f["q" + i].value.trim(), ruleId: f["r" + i].value, answer: f["a" + i].value.trim() })).filter((x) => x.question);
+    if (!items.length) return toast("Kamida bitta tugma matnini yozing", "err");
+    if (items.some((x) => !x.ruleId && !x.answer)) return toast("Qoida tanlanmagan tugmaga javob matnini yozing", "err");
+    const b = f.querySelector("button[type=submit]");
+    b.disabled = true;
+    await sendIce(items).finally(() => ((b.disabled = false), b.blur()));
+  });
+  $("#iceOff").addEventListener("click", async () => {
+    if (!confirm("Direct menyusini Instagram'dan olib tashlaysizmi?")) return;
+    await saveS({ iceBreakers: [] });
+    const r = await api("ice", { bot: "main" });
+    if (!r.ok) return toast("O'chirilmadi: " + (r.reason || "xato"), "err");
+    await saveS({ iceSentAt: "", iceCount: 0 });
+    toast("Direct menyusi o'chirildi");
   });
 
   $("#igTextForm").addEventListener("submit", async (e) => {

@@ -550,6 +550,57 @@ async function onComment(igId, v, S, token, rules) {
   await log(errs.length ? "xato" : "komment", `@${from.username || "?"}: "${text}" → ${rule.product || "umumiy"}${postsOf(rule).length ? " [📌 post]" : ""}${sent ? (viaCard ? ", rasmli karta yuborildi" : ", Direct yuborildi") : ""}${errs.length ? " · " + errs.join(" · ") : ""}`, bot);
 }
 
+// ---------- Direct menyusi (Ice breakers) ----------
+// Mijoz birinchi marta Direct ochganda 4 tagacha tayyor savol-tugma. Bosilsa postback "IB:<n>" keladi.
+const iceList = (S) => (Array.isArray(S.iceBreakers) ? S.iceBreakers : []).filter((x) => x && String(x.question || "").trim()).slice(0, 4);
+async function pushIce(bot) {
+  const S = await settings(bot);
+  const t = (await getOne("crmSettings", docOf("igtoken", bot))) || {};
+  const token = t.token || (bot === "main" ? process.env.IG_ACCESS_TOKEN || "" : "");
+  if (!token) throw new Error("avval Instagram'ni ulang");
+  const id = isIgToken(token) ? "me" : t.userId || (await whichAccount(token)).id;
+  const items = iceList(S);
+  if (!items.length) {
+    await graph(`${id}/messenger_profile?platform=instagram`, token, { method: "DELETE", json: { fields: ["ice_breakers"] } });
+    return 0;
+  }
+  const call_to_actions = items.map((x, i) => ({ question: clip(x.question, 80), payload: "IB:" + i }));
+  await graph(`${id}/messenger_profile?platform=instagram`, token, { method: "POST", json: { platform: "instagram", ice_breakers: [{ call_to_actions, locale: "default" }] } });
+  return items.length;
+}
+
+// Menyu tugmasi bosildi: bog'langan qoidaning kartasi + xabari, yoki o'z javobi; keyin raqam so'rash
+async function onIce(igId, sid, idx, pb, S, token, rules) {
+  const bot = S.bot;
+  const item = iceList(S)[idx];
+  if (!item) return;
+  const ck = convoKey(bot, sid);
+  const convo = (await getOne("igConvos", ck)) || {};
+  if (!convo.username) convo.username = await username(sid, token);
+  const rule = item.ruleId ? rules.find((r) => r.id === item.ruleId) : null;
+  const why = `menyudan "${item.question}" ni tanladi`;
+  if (rule) {
+    await put("igConvos", ck, { bot, username: convo.username || "", product: rule.product || "", ruleId: rule.id, via: "menyu", lastText: clip(item.question, 300) });
+    if (rule.img) await sendMsg(igId, { id: sid }, card(rule, false), token).catch((e) => log("xato", "Rasmli karta: " + e.message, bot));
+    await patch("igRules", rule.id, { hits: fs.increment(1) }).catch(() => {});
+    return sendDetails(igId, sid, convo, rule, S, token, why);
+  }
+  const ask = !convo.phone && convo.askedOn !== today();
+  const text = (String(item.answer || "").trim() || S.defaultDm) + (convo.phone ? "\n\n" + S.known : ask ? "\n\n" + S.askPhone : "");
+  await sendDm(igId, sid, text, token).catch((e) => log("xato", "Menyu javobi: " + e.message, bot));
+  await put("igConvos", ck, {
+    bot,
+    username: convo.username || "",
+    product: clip(item.question, 80),
+    step: convo.phone ? "done" : "ask_phone",
+    ...(ask ? { askedOn: today(), asks: (Number(convo.asks) || 0) + 1 } : {}),
+    lastText: clip(item.question, 300),
+    lastAt: Date.now(),
+    via: "menyu",
+  });
+  return log("direct", `@${convo.username || sid}: ${why}`, bot);
+}
+
 // ---------- Direct ----------
 // Karta tugmasi bosildi yoki mijoz kartadan keyin yozdi — to'liq matn + raqam so'rash
 async function sendDetails(igId, sid, convo, rule, S, token, why) {
@@ -576,6 +627,8 @@ async function onMessage(igId, m, S, token, rules) {
 
   if (pb) {
     if (pb.mid && (await seen(bot + ":p" + pb.mid))) return;
+    const ib = /^IB:(\d)$/.exec(String(pb.payload || ""));
+    if (ib) return onIce(igId, sid, Number(ib[1]), pb, S, token, rules);
     const id = String(pb.payload || "").replace(/^INFO:/, "");
     const convo = (await getOne("igConvos", convoKey(bot, sid))) || {};
     const rule = rules.find((r) => r.id === id) || rules.find((r) => r.id === convo.ruleId);
@@ -797,6 +850,17 @@ async function adminAction(a, res) {
     return res.status(200).json({ ok: true, username: me.username, subscribe: sub });
   }
 
+  if (a.action === "ice") {
+    try {
+      const n = await pushIce(bot);
+      await log("sozlama", n ? `Direct menyusi Instagram'ga yuborildi (${n} ta tugma)` : "Direct menyusi o'chirildi", bot);
+      return res.status(200).json({ ok: true, count: n });
+    } catch (e) {
+      await log("xato", "Direct menyusi: " + e.message, bot).catch(() => {});
+      return res.status(400).json({ ok: false, reason: e.message });
+    }
+  }
+
   if (a.action === "media") {
     try {
       const t = (await getOne("crmSettings", tokDoc)) || {};
@@ -978,6 +1042,15 @@ async function clientAction(c, res) {
     return res.status(200).json({ ok: true, username: acc.username, subscribe: sub, callback: `${SITE}/api/ig?bot=${uid}`, verifyToken });
   }
 
+  if (c.action === "ice") {
+    try {
+      const n = await pushIce(uid);
+      await log("sozlama", n ? `Direct menyusi Instagram'ga yuborildi (${n} ta tugma)` : "Direct menyusi o'chirildi", uid);
+      return res.status(200).json({ ok: true, count: n });
+    } catch (e) {
+      return res.status(400).json({ ok: false, reason: e.message });
+    }
+  }
   if (c.action === "media") {
     try {
       return res.status(200).json({ ok: true, items: await mediaList(await getOne("crmSettings", tokDoc)) });
