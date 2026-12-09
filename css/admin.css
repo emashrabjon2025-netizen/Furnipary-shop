@@ -423,3 +423,15 @@ button.pill { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-w
 .q-a { font-size: 14.5px; color: #333; white-space: pre-wrap; overflow-wrap: anywhere; }
 .q-card textarea { width: 100%; font-size: 16px; }
 .q-opts { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; }
+
+/* 🖼 AI rasmlari: tavsifni tahrirlash */
+.ai-imgs figcaption { cursor: pointer; }
+.ai-imgs .img-edit { position: static; display: block; width: 100%; height: auto; border-radius: 0; background: #f5f5f3; color: #333; font-size: 12px; padding: 6px 0; border-top: 1px solid #eee; }
+.ai-imgs figure.editing { grid-column: 1 / -1; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; padding: 8px; }
+.ai-imgs figure.editing img { height: 96px; border-radius: 8px; }
+.ai-imgs figure.editing figcaption, .ai-imgs figure.editing .img-edit { display: none; }
+.img-form { display: flex; flex-direction: column; gap: 6px; }
+.img-form textarea { width: 100%; font-size: 16px; }
+.img-btns { display: flex; gap: 6px; }
+.ai-imgs .img-btns button { position: static; width: auto; height: 38px; padding: 0 16px; border-radius: 10px; font-size: 15px; background: #111; color: #fff; }
+.ai-imgs .img-btns button[data-imgcancel] { background: #f1f1ef; color: #333; }

@@ -130,7 +130,7 @@ export function mountAi(box, { api, save }) {
         <button type="button" class="btn btn-line btn-sm" id="aiImgBlum">🔷 Blum rasmlarini qo'shish (22 ta)</button>
       </div>
       <form id="aiImgForm" class="ai-send">
-        <input name="name" maxlength="160" placeholder="Rasm nomi, masalan: Tandem 500 to'liq chiqadigan" />
+        <input name="name" maxlength="300" placeholder="Rasm nomi, masalan: Tandem 500 to'liq chiqadigan" />
         <label class="btn btn-dark file-btn">📷<input type="file" name="f" accept="image/*" hidden /></label>
       </form>
     </div>
@@ -274,7 +274,11 @@ export function mountAi(box, { api, save }) {
     $("#aiImgState", box).textContent = imgs.length ? `${imgs.length} ta` : "yo'q";
     $("#aiImgState", box).className = "pill " + (imgs.length ? "ok" : "late");
     $("#aiImgs", box).innerHTML = imgs
-      .map((i) => `<figure><img src="${esc(i.url)}" alt="" loading="lazy" /><figcaption>${esc(i.name)}</figcaption><button type="button" data-imgdel="${esc(i.id)}" aria-label="O'chirish">✕</button></figure>`)
+      .map(
+        (i) => `<figure data-imgid="${esc(i.id)}"><img src="${esc(i.url)}" alt="" loading="lazy" /><figcaption>${esc(i.name)}</figcaption>
+        <button type="button" class="img-edit" data-imgedit="${esc(i.id)}" aria-label="Tavsifni tahrirlash">✏️ Tahrirlash</button>
+        <button type="button" data-imgdel="${esc(i.id)}" aria-label="O'chirish">✕</button></figure>`
+      )
       .join("");
   };
   api("aiImgs").then((j) => {
@@ -287,6 +291,36 @@ export function mountAi(box, { api, save }) {
     imgs = j.items;
     drawImgs();
     toast("✅ Blum rasmlari qo'shildi");
+  });
+  // ✏️ Rasm tagidagi tavsifni tahrirlash (bot mijozga rasmni shu tavsif bo'yicha tanlaydi)
+  $("#aiImgs", box).addEventListener("click", async (e) => {
+    const ed = e.target.closest("[data-imgedit]") || (e.target.closest("figcaption") && e.target.closest("figure[data-imgid]"));
+    if (ed && !e.target.closest(".img-form")) {
+      const id = ed.dataset.imgedit || ed.dataset.imgid;
+      const fig = $(`figure[data-imgid="${CSS.escape(id)}"]`, box);
+      const it = imgs.find((x) => x.id === id);
+      if (!fig || !it || fig.querySelector(".img-form")) return;
+      fig.classList.add("editing");
+      fig.insertAdjacentHTML("beforeend", `<form class="img-form"><textarea name="name" rows="4" maxlength="300">${esc(it.name || "")}</textarea><div class="img-btns"><button type="submit" class="btn btn-dark btn-sm">💾</button><button type="button" class="btn btn-line btn-sm" data-imgcancel>✕</button></div></form>`);
+      const ta = fig.querySelector("textarea");
+      ta.focus();
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+      return;
+    }
+    if (e.target.closest("[data-imgcancel]")) return drawImgs();
+  });
+  $("#aiImgs", box).addEventListener("submit", async (e) => {
+    const fm = e.target.closest(".img-form");
+    if (!fm) return;
+    e.preventDefault();
+    const id = fm.closest("figure").dataset.imgid;
+    const name = fm.name.value.trim();
+    if (!name) return toast("Tavsif bo'sh bo'lmasin", "err");
+    const j = await api("aiImgEdit", { id, name });
+    if (!j.ok) return toast(j.reason || "Saqlanmadi", "err");
+    imgs = j.items;
+    drawImgs();
+    toast("✅ Tavsif saqlandi");
   });
   $("#aiImgs", box).addEventListener("click", async (e) => {
     const b = e.target.closest("[data-imgdel]");

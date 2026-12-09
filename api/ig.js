@@ -324,13 +324,20 @@ async function aiImgAction(bot, x, res) {
     const have = new Set(cur.map((i) => i.id));
     return save([...cur, ...BLUM_SET.filter((i) => !have.has(i.id))]);
   }
+  if (x.action === "aiImgEdit") {
+    const id = String(x.id || "");
+    const name = clip(x.name, 300);
+    if (!name) return res.status(400).json({ ok: false, reason: "tavsif bo'sh bo'lmasin" });
+    if (!cur.some((i) => i.id === id)) return res.status(404).json({ ok: false, reason: "rasm topilmadi" });
+    return save(cur.map((i) => (i.id === id ? { ...i, name } : i)));
+  }
   if (x.action === "aiImgDel") {
     const id = String(x.id || "");
     if (id.startsWith("u_")) await put("dvPhotos", `aiimg_${bot}_${id}`, { data: "" }, false).catch(() => {});
     return save(cur.filter((i) => i.id !== id));
   }
   if (x.action === "aiImgAdd") {
-    const name = clip(x.name, 160);
+    const name = clip(x.name, 300);
     const m = /^data:image\/(jpeg|png);base64,/.test(String(x.data || ""));
     if (!name || !m) return res.status(400).json({ ok: false, reason: "Rasm va nomini kiriting" });
     if (String(x.data).length > 900000) return res.status(400).json({ ok: false, reason: "Rasm juda katta" });
