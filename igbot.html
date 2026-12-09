@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#111111" />
-  <title>Instagram bot</title>
+  <title>Komment Bot — panel</title>
   <link rel="icon" href="img/logo.png" />
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/admin.css?v=10" />
@@ -14,7 +14,22 @@
   <link rel="apple-touch-icon" href="/img/app-operator-180.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Instagram bot" />
+  <meta name="apple-mobile-web-app-title" content="Komment Bot" />
+  <style>
+    .auth-tabs{display:flex;gap:6px;margin-bottom:14px}
+    .auth-tabs button{flex:1;min-height:44px;border-radius:10px;border:1px solid #ddd;background:#fff;font-weight:600;cursor:pointer}
+    .auth-tabs button.on{background:#111;color:#fff;border-color:#111}
+    .trial-note{background:#eef1fe;color:#2c46c4;border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 12px}
+    .plan-box{border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:15px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+    .plan-box.trial{background:#eef1fe;color:#1f3aa8}.plan-box.paid{background:#e7f6ec;color:#17643a}.plan-box.over{background:#fdecec;color:#9b1c1c}
+    .start-steps{display:grid;gap:8px;margin:0 0 6px;padding:0;list-style:none}
+    .start-steps li{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:#f5f5f5;font-size:15px}
+    .start-steps li b{flex:none;width:26px;height:26px;border-radius:50%;background:#ddd;display:flex;align-items:center;justify-content:center;font-size:13px}
+    .start-steps li.done{background:#e7f6ec}.start-steps li.done b{background:#1b7a41;color:#fff}
+    .start-steps li.now{outline:2px solid #4c6ef5;background:#fff}
+    .ig-big{width:100%;min-height:56px;font-size:17px}
+    details.ig-more{margin-top:12px}details.ig-more summary{cursor:pointer;font-weight:600;padding:8px 0}
+  </style>
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 </head>
 <body class="admin op">
@@ -22,26 +37,45 @@
     <div class="wrap topbar-in">
       <span class="brand">
         <img src="img/logo-mark.png" alt="" width="32" height="32" />
-        <span class="brand-text"><span><b>Instagram</b> bot</span><small id="meName">panel</small></span>
+        <span class="brand-text"><span><b>Komment</b> Bot</span><small id="meName">panel</small></span>
       </span>
       <button class="btn btn-sm btn-ghost" id="logout" hidden>Chiqish</button>
     </div>
   </header>
 
   <section id="loginView" class="wrap login" hidden>
-    <form id="loginForm" class="panel">
-      <h1>🤖 Instagram bot paneli</h1>
-      <p class="muted small">Administrator bergan email va parol bilan kiring.</p>
-      <label>Email<input name="email" type="email" required autocomplete="username" /></label>
-      <label>Parol<input name="password" type="password" required autocomplete="current-password" /></label>
-      <button class="btn btn-yellow btn-block" type="submit">Kirish</button>
+    <div class="panel">
+      <h1>🤖 Komment Bot</h1>
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="on" data-auth="in">Kirish</button>
+        <button type="button" data-auth="up">Ro'yxatdan o'tish</button>
+      </div>
+      <form id="loginForm" class="pform">
+        <label>Email<input name="email" type="email" required autocomplete="username" /></label>
+        <label>Parol<input name="password" type="password" required autocomplete="current-password" /></label>
+        <button class="btn btn-yellow btn-block" type="submit">Kirish</button>
+      </form>
+      <form id="signupForm" class="pform" hidden>
+        <p class="trial-note">🎁 <b>10 kun bepul.</b> Karta kerak emas — ro'yxatdan o'ting va Instagram'ingizni ulang.</p>
+        <label>Ismingiz yoki do'kon nomi<input name="name" required maxlength="80" autocomplete="organization" /></label>
+        <label>Telefon raqam<input name="phone" type="tel" required inputmode="tel" placeholder="+998 90 123 45 67" autocomplete="tel" /></label>
+        <label>Instagram akkaunt (ixtiyoriy)<input name="instagram" placeholder="@dokon_nomi" autocomplete="off" /></label>
+        <label>Email<input name="email" type="email" required autocomplete="username" /></label>
+        <label>Parol (kamida 6 belgi)<input name="password" type="password" required minlength="6" autocomplete="new-password" /></label>
+        <button class="btn btn-yellow btn-block" type="submit">10 kunlik sinovni boshlash</button>
+      </form>
       <p class="hint" id="loginMsg"></p>
-    </form>
+    </div>
   </section>
 
   <section id="appView" class="wrap" hidden>
+    <div id="planBox" class="plan-box" hidden></div>
+    <div class="panel" id="startBox" hidden>
+      <h2>🚀 Boshlash — 3 qadam</h2>
+      <ol class="start-steps" id="startSteps"></ol>
+    </div>
     <!-- 1. Ulanish -->
-    <div class="panel">
+    <div class="panel" id="connPanel">
       <h2>📸 Instagram akkaunt <span id="igState" class="pill"></span></h2>
       <div id="connBox" class="small muted">Tekshirilmoqda…</div>
       <div id="hookBox" class="ig-hook" hidden></div>
@@ -51,24 +85,19 @@
       <label class="switch" id="enabledBox" hidden><input type="checkbox" id="igEnabled" /> Bot yoqilgan</label>
 
       <div id="connWays" hidden>
-        <p class="small"><b>Ulash usulini tanlang:</b></p>
-        <div class="ig-ways">
-          <div class="ig-way">
-            <b>🔧 O'z Meta ilovam orqali</b>
-            <p class="muted small">Do'koningiz uchun tavsiya etiladi. Meta'da o'zingizning ilovangizni ochasiz (20–30 daqiqa, bir marta) va 3 ta kodni shu yerga qo'yasiz. <a href="#" data-goto="guide">📖 Qadam-baqadam yo'riqnoma</a></p>
-            <form id="ownAppForm" class="pform">
-              <label>App ID<input name="appId" inputmode="numeric" required placeholder="Masalan: 1234567890123456" autocomplete="off" /></label>
-              <label>App Secret<input name="appSecret" required placeholder="32 belgili kalit" autocomplete="off" /></label>
-              <label>Token (маркер доступа)<textarea name="token" rows="3" required placeholder="Meta → 2. Сгенерировать маркер → nusxa"></textarea></label>
-              <button class="btn btn-yellow" type="submit">Ulash</button>
-            </form>
-          </div>
-          <div class="ig-way">
-            <b>📸 FURNIPART ilovasi orqali</b>
-            <p class="muted small">Faqat administrator akkauntingizni Meta'da <b>tester</b> qilib qo'shgan bo'lsa ishlaydi.</p>
-            <button type="button" class="btn btn-line" id="connectBtn">📸 Instagram bilan ulash</button>
-          </div>
-        </div>
+        <p class="small">Instagram akkauntingiz <b>professional</b> (Business yoki Creator) bo'lsin. Tugmani bosing → Instagram/Facebook'ga kiring → akkauntingizni belgilab <b>ruxsat bering</b>. Hammasi shu.</p>
+        <button type="button" class="btn btn-yellow ig-big" id="connectBtn">📸 Instagram'ni ulash</button>
+        <p class="muted small" id="connHelp">Ulanmasa yoki xato chiqsa — <a href="https://t.me/the_D_I_Y_O_R" target="_blank" rel="noopener">Telegram'da yozing</a>, 5 daqiqada ulab beramiz.</p>
+        <details class="ig-more">
+          <summary>Boshqa usul: o'z Meta ilovam orqali</summary>
+          <p class="muted small">Meta'da o'zingizning ilovangizni ochasiz (20–30 daqiqa, bir marta) va 3 ta kodni shu yerga qo'yasiz. <a href="#" data-goto="guide">📖 Qadam-baqadam yo'riqnoma</a></p>
+          <form id="ownAppForm" class="pform">
+            <label>App ID<input name="appId" inputmode="numeric" required placeholder="Masalan: 1234567890123456" autocomplete="off" /></label>
+            <label>App Secret<input name="appSecret" required placeholder="32 belgili kalit" autocomplete="off" /></label>
+            <label>Token (маркер доступа)<textarea name="token" rows="3" required placeholder="Meta → 2. Сгенерировать маркер → nusxa"></textarea></label>
+            <button class="btn btn-line" type="submit">Ulash</button>
+          </form>
+        </details>
       </div>
     </div>
 
@@ -220,7 +249,7 @@
     </div>
   </section>
 
-  <script type="module" src="js/igbot-panel.js?v=9"></script>
+  <script type="module" src="js/igbot-panel.js?v=10"></script>
   <script type="module" src="js/pwa-panel.js?v=1"></script>
 </body>
 </html>

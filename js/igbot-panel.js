@@ -21,6 +21,9 @@ const DEFAULTS = {
   thanks: "Rahmat! Raqamingizni oldik, tez orada siz bilan bog'lanamiz",
   known: "Raqamingiz bizda bor, tez orada siz bilan bog'lanamiz",
 };
+const FB_KEY = "AIzaSyDrbB7ppT6vSccAl1CLMdVhcmzg7Tyj1zU";
+const PAY_TG = "https://t.me/the_D_I_Y_O_R";
+const PAY_TEL = "+998 90 232 71 58";
 const STATUSES = ["Yangi", "Bog'lanildi", "O'ylab ko'radi", "Sotildi", "Rad etdi"];
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -42,6 +45,7 @@ let leadFilter = "open";
 let unsub = [];
 let formImg = null;
 let picker = null; // 📌 post tanlash
+let conn = { connected: false }; // oxirgi status javobi
 
 // ---------- server ----------
 async function api(action, extra = {}) {
@@ -67,6 +71,9 @@ async function refreshConn() {
     box.innerHTML = `<span class="danger">${esc(r.reason || "Xato")}</span>`;
     return;
   }
+  conn = r;
+  renderPlan(r);
+  renderSteps();
   const on = !!r.connected;
   $("#connWays").hidden = on;
   $("#disconnectBtn").hidden = !on && !r.ownApp;
@@ -110,11 +117,48 @@ async function finishConnect() {
   refreshConn();
 }
 
+// ---------- sinov / to'lov va boshlash qadamlari ----------
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return isNaN(d) ? "" : `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+}
+function renderPlan(r) {
+  const box = $("#planBox");
+  if (!r.until) return (box.hidden = true);
+  box.hidden = false;
+  const pay = `<a class="btn btn-sm btn-dark" href="${PAY_TG}" target="_blank" rel="noopener">To'lov uchun yozish</a>`;
+  if (r.expired) {
+    box.className = "plan-box over";
+    box.innerHTML = `<span><b>${r.plan === "paid" ? "To'lov muddati" : "10 kunlik sinov"} tugadi</b> — bot to'xtatildi. Davom ettirish uchun bog'laning: ${PAY_TEL}</span>${pay}`;
+  } else if (r.plan === "paid") {
+    box.className = "plan-box paid";
+    box.innerHTML = `<span>✅ Tarif faol — <b>${fmtDate(r.until)}</b> gacha (${r.left} kun)</span>`;
+  } else {
+    box.className = "plan-box trial";
+    box.innerHTML = `<span>🎁 Bepul sinov: <b>${r.left} kun qoldi</b> (${fmtDate(r.until)} gacha)</span>${r.left <= 3 ? pay : ""}`;
+  }
+}
+function renderSteps() {
+  const steps = [
+    [!!conn.connected, "Instagram akkauntni ulang", "connPanel"],
+    [rules.length > 0, "Kalit so'z va Direct xabarini yozing", "rules"],
+    [!!S.enabled, "«Bot yoqilgan»ni belgilang", "connPanel"],
+  ];
+  const done = steps.every((x) => x[0]);
+  $("#startBox").hidden = done;
+  if (done) return;
+  const cur = steps.findIndex((x) => !x[0]);
+  $("#startSteps").innerHTML = steps
+    .map(([ok, t, go], i) => `<li class="${ok ? "done" : i === cur ? "now" : ""}"><b>${ok ? "✓" : i + 1}</b><span>${t}</span>${!ok && i === cur ? `<a href="#" class="btn btn-sm btn-line" data-step="${go}" style="margin-left:auto">Ochish</a>` : ""}</li>`)
+    .join("");
+}
+
 // ---------- ko'rinish ----------
 let renderAi = null;
 function renderSettings() {
   if (!renderAi) renderAi = mountAi($("#igAiBox"), { api, save: saveS });
   renderAi(S);
+  renderSteps();
   $("#igEnabled").checked = !!S.enabled;
   $("#igState").textContent = S.enabled ? "YOQILGAN" : "O'CHIQ";
   $("#igState").className = "pill " + (S.enabled ? "ok" : "late");
@@ -129,6 +173,7 @@ function renderSettings() {
 }
 
 function renderRules() {
+  renderSteps();
   $("#igRules").innerHTML = rules.length
     ? rules
         .map(
@@ -360,6 +405,62 @@ function bind() {
     }
   });
   $("#logout").addEventListener("click", () => signOut(auth));
+
+  // Kirish / Ro'yxatdan o'tish
+  const showAuth = (w) => {
+    $$("[data-auth]").forEach((b) => b.classList.toggle("on", b.dataset.auth === w));
+    $("#loginForm").hidden = w !== "in";
+    $("#signupForm").hidden = w !== "up";
+    $("#loginMsg").textContent = "";
+  };
+  $$("[data-auth]").forEach((b) => b.addEventListener("click", () => showAuth(b.dataset.auth)));
+  if (/signup|royxat/.test(location.hash)) showAuth("up");
+  $("#signupForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const btn = f.querySelector("button[type=submit]");
+    const msg = $("#loginMsg");
+    msg.textContent = "";
+    btn.disabled = true;
+    btn.textContent = "Ochilmoqda…";
+    try {
+      const email = f.email.value.trim();
+      const password = f.password.value;
+      const idt = (kind) => fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${kind}?key=${FB_KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password, returnSecureToken: true }) }).then((x) => x.json());
+      let j = await idt("signUp");
+      // Oldin yarim yo'lda qolgan bo'lsa (akkaunt bor, panel yo'q) — o'sha parol bilan davom etamiz
+      if (!j.idToken && /EMAIL_EXISTS/.test((j.error && j.error.message) || "")) {
+        const j2 = await idt("signInWithPassword");
+        if (j2.idToken) j = j2;
+      }
+      if (!j.idToken) {
+        const code = (j.error && j.error.message) || "";
+        throw new Error(/EMAIL_EXISTS/.test(code) ? "Bu email bilan akkaunt bor — «Kirish» bo'limidan kiring." : /WEAK_PASSWORD/.test(code) ? "Parol kamida 6 belgi bo'lsin." : /INVALID_EMAIL/.test(code) ? "Email noto'g'ri yozilgan." : "Ro'yxatdan o'tib bo'lmadi: " + code);
+      }
+      const s2 = await fetch("/api/ig", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ client: { idToken: j.idToken, action: "signup", name: f.name.value, phone: f.phone.value, instagram: f.instagram.value } }) }).then((x) => x.json()).catch(() => ({ ok: false, reason: "server javob bermadi" }));
+      if (!s2.ok) throw new Error(s2.reason || "Panel ochilmadi");
+      history.replaceState(null, "", "/igbot");
+      await signInWithEmailAndPassword(auth, email, password);
+      toast("Panel ochildi — 10 kunlik sinov boshlandi 🎉");
+    } catch (err) {
+      msg.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "10 kunlik sinovni boshlash";
+    }
+  });
+
+  // Boshlash qadamlaridagi "Ochish"
+  $("#startSteps").addEventListener("click", (e) => {
+    const a = e.target.closest("[data-step]");
+    if (!a) return;
+    e.preventDefault();
+    if (a.dataset.step === "rules") {
+      const tab = $('#tabs [data-v="rules"]');
+      if (tab) tab.click();
+      $("#v-rules").scrollIntoView({ behavior: "smooth" });
+    } else $("#" + a.dataset.step).scrollIntoView({ behavior: "smooth" });
+  });
 }
 
 // ---------- ishga tushirish ----------

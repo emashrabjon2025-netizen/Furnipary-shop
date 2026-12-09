@@ -119,7 +119,7 @@ service cloud.firestore {
       allow read, write: if isAdmin();
       allow read: if request.auth != null && request.auth.uid == uid;
       allow update: if isBotOwner() && request.auth.uid == uid
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['active', 'username', 'email', 'name', 'connectedAt']);
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['active', 'username', 'email', 'name', 'connectedAt', 'trialUntil', 'paidUntil', 'selfSignup']);
     }
     match /igRules/{id} {
       allow read, write: if isAdmin();

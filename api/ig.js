@@ -181,11 +181,21 @@ const OLD_TEXTS = {
   askPhone: "Ma'lumotni sizga yuborishimiz uchun raqamingizni tashlab bering",
   askAgain: ["Raqamingizni yozib yuboring, masalan 90 123 45 67", "To'liq ma'lumot berishimiz uchun telefon raqamingizni yozib qoldiring, masalan 90 123 45 67. Yoki o'zingiz +998 91 125 90 00 raqamiga qo'ng'iroq qilishingiz mumkin"],
 };
+// Sinov / to'lov muddati: paidUntil bo'lsa o'sha, bo'lmasa trialUntil. Muddat o'tsa bot ishlamaydi.
+const TRIAL_DAYS = 10;
+function planOf(me = {}) {
+  const until = me.paidUntil || me.trialUntil || "";
+  const ms = until ? Date.parse(until) : 0;
+  const left = ms ? Math.ceil((ms - Date.now()) / 864e5) : null;
+  return { plan: me.paidUntil ? "paid" : me.trialUntil ? "trial" : "", until, left, expired: !!ms && ms < Date.now() };
+}
+
 async function settings(bot = "main") {
   const main = (await getOne("crmSettings", "igbot")) || {};
   const own = bot === "main" ? main : (await getOne("igBots", bot)) || {};
   const S = { ...(bot === "main" ? DEFAULTS : CLIENT_DEFAULTS), ...own, bot };
   if (bot !== "main" && own.active === false) S.enabled = false; // admin to'xtatgan
+  if (bot !== "main" && planOf(own).expired) S.enabled = false; // sinov yoki to'lov muddati tugagan
   // Bir xil Meta ilovasi bo'lsa — App Secret / Verify token asosiy botdan olinadi
   if (!S.appSecret && main.appSecret) S.appSecret = main.appSecret;
   if (!S.verifyToken && main.verifyToken) S.verifyToken = main.verifyToken;
@@ -866,12 +876,42 @@ async function uidOf(idToken) {
     body: JSON.stringify({ idToken: String(idToken || "") }),
   });
   const j = await r.json().catch(() => ({}));
-  return (j.users && j.users[0] && j.users[0].localId) || "";
+  const u = (j.users && j.users[0]) || {};
+  return c_email.set(u.localId, u.email || ""), u.localId || "";
+}
+const c_email = new Map();
+
+// Saytdan o'zi ro'yxatdan o'tish: 10 kunlik sinov paneli + boshlang'ich kalit so'z
+async function signup(uid, c, res) {
+  if (await getOne("igBots", uid)) return res.status(200).json({ ok: true, existed: true });
+  const name = clip(String(c.name || "").trim(), 80);
+  const phone = String(c.phone || "").replace(/[^\d+]/g, "");
+  const insta = clip(String(c.instagram || "").trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/\/.*$/, ""), 40);
+  if (name.length < 2) return res.status(400).json({ ok: false, reason: "Ism yoki do'kon nomini yozing" });
+  if (phone.replace(/\D/g, "").length < 9) return res.status(400).json({ ok: false, reason: "Telefon raqamni to'liq yozing" });
+  const now = new Date();
+  const trialUntil = new Date(now.getTime() + TRIAL_DAYS * 864e5).toISOString();
+  await put("igBots", uid, {
+    ...CLIENT_DEFAULTS,
+    name, phone, instagram: insta, email: c_email.get(uid) || "",
+    active: true, enabled: false, selfSignup: true,
+    trialUntil, createdAt: now.toISOString(),
+  }, false);
+  await create("igRules", {
+    bot: uid, active: true, hits: 0,
+    keywords: "narx, narxi, qancha, info, malumot, ma'lumot",
+    product: "",
+    dm: "Assalomu alaykum! Qiziqishingiz uchun rahmat. Mahsulot haqida batafsil ma'lumot beramiz.",
+  }).catch(() => {});
+  await log("sozlama", `Panel ochildi — ${TRIAL_DAYS} kunlik sinov`, uid).catch(() => {});
+  await tg(`🆕 <b>Komment Bot: yangi sinov</b>\n${esc(name)}\n📞 ${esc(phone)}${insta ? "\n📸 @" + esc(insta) : ""}\n✉️ ${esc(c_email.get(uid) || "")}\n⏳ ${TRIAL_DAYS} kun — ${trialUntil.slice(0, 10)} gacha`).catch(() => {});
+  return res.status(200).json({ ok: true, trialUntil });
 }
 
 async function clientAction(c, res) {
   const uid = await uidOf(c.idToken);
   if (!uid) return res.status(401).json({ ok: false, reason: "qayta kiring" });
+  if (c.action === "signup") return signup(uid, c, res);
   const me = await getOne("igBots", uid);
   if (!me) return res.status(403).json({ ok: false, reason: "sizga bot paneli ochilmagan" });
   if (me.active === false) return res.status(403).json({ ok: false, reason: "panelingiz vaqtincha to'xtatilgan — administratorga murojaat qiling" });
@@ -958,7 +998,8 @@ async function clientAction(c, res) {
   // status
   const t = (await getOne("crmSettings", tokDoc)) || {};
   const own = t.ownApp ? { ownApp: true, callback: `${SITE}/api/ig?bot=${uid}`, verifyToken: me.verifyToken || "" } : {};
-  if (!t.token) return res.status(200).json({ ok: true, connected: false, appId: APP_ID });
+  const P = planOf(me);
+  if (!t.token) return res.status(200).json({ ok: true, connected: false, appId: APP_ID, ...P });
   try {
     const path = isIgToken(t.token) ? "me/subscribed_apps" : `${t.userId}/subscribed_apps`;
     await graph(isIgToken(t.token) ? "me?fields=user_id" : `${t.userId}?fields=username`, t.token);
@@ -966,9 +1007,9 @@ async function clientAction(c, res) {
     try {
       fields = (((await graph(path, t.token)).data || [{}])[0]?.subscribed_fields || []).join(", ");
     } catch (_) {}
-    return res.status(200).json({ ok: true, connected: true, username: t.username, since: t.savedAt, appId: APP_ID, subscribed: fields, ...own });
+    return res.status(200).json({ ok: true, connected: true, username: t.username, since: t.savedAt, appId: APP_ID, subscribed: fields, ...own, ...P });
   } catch (e) {
-    return res.status(200).json({ ok: true, connected: false, error: e.message, appId: APP_ID, ...own });
+    return res.status(200).json({ ok: true, connected: false, error: e.message, appId: APP_ID, ...own, ...P });
   }
 }
 

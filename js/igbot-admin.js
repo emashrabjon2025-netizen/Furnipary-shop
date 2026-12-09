@@ -287,6 +287,15 @@ const CLIENT_DEFAULTS = {
   askAgain: "Mahsulot haqida yana savollaringiz bo'lsa, bemalol shu yerga yozishingiz mumkin yoki telefon raqamingizni qoldiring",
 };
 let clients = [];
+// Sinov / to'lov muddati yorlig'i
+function planPill(c) {
+  const until = c.paidUntil || c.trialUntil;
+  if (!until) return "";
+  const ms = Date.parse(until), left = Math.ceil((ms - Date.now()) / 864e5);
+  const d = new Date(ms), dt = `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}`;
+  if (left <= 0) return `<span class="pill late">${c.paidUntil ? "to'lov" : "sinov"} tugagan (${dt})</span>`;
+  return c.paidUntil ? `<span class="pill ok">to'langan · ${dt} gacha</span>` : `<span class="pill today">sinov · ${left} kun qoldi</span>`;
+}
 function renderClients(list) {
   clients = list.sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
   $("#igClientCount").textContent = clients.length ? `(${clients.length})` : "";
@@ -294,14 +303,16 @@ function renderClients(list) {
     ? clients
         .map(
           (c) => `<div class="ig-row"><div>
-          <b>${esc(c.name || c.email)}</b> <small class="muted">${esc(c.email || "")}</small>
+          <b>${esc(c.name || c.email)}</b> <small class="muted">${esc(c.email || "")}${c.phone ? " · " + esc(c.phone) : ""}${c.instagram && !c.username ? " · @" + esc(c.instagram) : ""}</small>
           <div class="pills">
             ${c.username ? `<span class="pill ok">@${esc(c.username)} ulangan</span>` : `<span class="pill today">akkaunt ulanmagan</span>`}
             ${c.ownApp ? `<span class="pill acc">o'z Meta ilovasi</span>` : ""}
+            ${planPill(c)}${c.selfSignup ? `<span class="pill acc">saytdan</span>` : ""}
             ${c.active === false ? `<span class="pill late">to'xtatilgan</span>` : c.enabled ? `<span class="pill ok">bot yoqilgan</span>` : `<span class="pill">bot o'chiq</span>`}
           </div>
           <div class="btn-row">
             <button type="button" class="btn btn-line btn-sm" data-cl-copy="${c.id}">🔗 Havola va login</button>
+            <button type="button" class="btn btn-line btn-sm" data-cl-pay="${c.id}">💳 +30 kun</button>
             <button type="button" class="btn btn-line btn-sm" data-cl-toggle="${c.id}">${c.active === false ? "▶️ Qayta yoqish" : "⏸ To'xtatish"}</button>
             <button type="button" class="btn btn-red btn-sm" data-cl-del="${c.id}">O'chirish</button>
           </div></div></div>`
@@ -344,8 +355,17 @@ function bindClients() {
   });
   $("#igClients").addEventListener("click", async (e) => {
     const t = e.target;
-    const c = clients.find((x) => x.id === (t.dataset.clCopy || t.dataset.clToggle || t.dataset.clDel));
+    const c = clients.find((x) => x.id === (t.dataset.clCopy || t.dataset.clToggle || t.dataset.clDel || t.dataset.clPay));
     if (!c) return;
+    if (t.dataset.clPay) {
+      // To'lov qabul qilindi: muddat tugamagan bo'lsa ustiga, tugagan bo'lsa bugundan +30 kun
+      const base = Math.max(Date.now(), Date.parse(c.paidUntil || c.trialUntil || 0) || 0);
+      const until = new Date(base + 30 * 864e5).toISOString();
+      if (!confirm(`"${c.name || c.email}" — to'lov qabul qilindimi?\nTarif ${until.slice(0, 10)} gacha uzaytiriladi.`)) return;
+      await setDoc(doc(db, "igBots", c.id), { paidUntil: until, active: true }, { merge: true });
+      toast("Tarif uzaytirildi: " + until.slice(0, 10) + " gacha");
+      return;
+    }
     if (t.dataset.clCopy) {
       const txt = `Instagram bot paneli\nKirish: https://furnipart-shop.vercel.app/igbot\nEmail: ${c.email}\nParol: (sizga berilgan parol)`;
       try {
