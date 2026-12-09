@@ -7,100 +7,119 @@
 <meta name="description" content="Komment Bot Instagram izohlariga o'zi javob beradi, Direct'ga ma'lumot yuboradi va mijozning telefon raqamini oladi. Lidlar shaxsiy panelda.">
 <meta property="og:title" content="Komment Bot — Instagram izohlariga avtomatik javob">
 <meta property="og:description" content="Izohga javob, Direct'ga mahsulot kartasi va mijoz raqami — hammasi avtomatik.">
-<meta name="theme-color" content="#ff5a36">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Crect width='34' height='34' rx='10' fill='%23ff5a36'/%3E%3Cpath d='M9 12h16v9h-8l-5 4v-4H9z' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#4c6ef5">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Crect width='34' height='34' rx='10' fill='%234c6ef5'/%3E%3Cpath d='M9 12h16v9h-8l-5 4v-4H9z' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;700;800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
+/* VOICE clean SaaS, calm and friendly
+   IDEA the bot's own working panel: icon rail, settings list, soft blue
+   PICTURE a live panel window in the hero with a lead list and a chat
+   COLOUR white + #f4f5fa ground, blue #4c6ef5, pale blue #a5b6f3, ink #111
+   TYPE Inter 800 titles, Inter text
+   LAYOUT title over buttons left, panel right; stacks on phone */
+:root{--b:#4c6ef5;--b2:#a5b6f3;--bl:#eef1fe;--g:#f4f5fa;--ink:#111318;--mut:#6b7080;--ln:#e6e8f0}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:20px}
-body{margin:0;background:#fff;color:#121212;font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 a{color:inherit}
-h1,h2,.d{font-family:Onest,system-ui,sans-serif}
-h1,h2{margin:0;font-weight:800;line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
-h1{font-size:clamp(36px,5vw,54px)}
-h2{font-size:clamp(30px,4vw,40px)}
-p{margin:0}
-.band{padding:clamp(40px,6vw,80px) max(5vw,16px)}
+h1,h2,p{margin:0}
+h1,h2{font-weight:800;line-height:1.08;letter-spacing:-.025em;text-wrap:balance}
+h1{font-size:clamp(36px,5vw,56px)}
+h2{font-size:clamp(28px,3.6vw,40px)}
+.band{padding:clamp(44px,6vw,88px) max(5vw,16px)}
 .wrap{max-width:1180px;margin:0 auto}
 .col{display:flex;flex-direction:column;gap:32px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;border-radius:14px;font-weight:600;text-decoration:none;transition:filter .15s}
-.btn:hover{filter:brightness(.93)}
-.btn:focus-visible,a:focus-visible{outline:3px solid #121212;outline-offset:3px}
-.or{background:#ff5a36;color:#fff}
-.bk{background:#121212;color:#fff}
-.wh{background:#fff;color:#121212}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;border-radius:14px;font-weight:600;text-decoration:none;transition:background .15s,filter .15s}
+.btn:hover{filter:brightness(.95)}
+a:focus-visible{outline:3px solid var(--b);outline-offset:3px}
+.pri{background:var(--b);color:#fff}
+.sec{background:var(--bl);color:var(--b)}
 .row{display:flex;flex-wrap:wrap;gap:12px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 
-header{padding:18px max(5vw,16px);border-bottom:1px solid #ececec}
+header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--ln);padding:14px max(5vw,16px)}
 header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;text-decoration:none}
-nav{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px;font-weight:500}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;text-decoration:none}
+nav{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:15px;font-weight:500;color:var(--mut)}
 nav a{text-decoration:none;padding:6px 0}
-nav a:hover{color:#e2441f}
+nav a:hover{color:var(--b)}
+header .btn{min-height:44px;padding:0 18px;font-size:15px}
 
-.hero{background:#fff4ef}
+.hero{background:linear-gradient(180deg,#fff 0%,var(--g) 100%)}
 .hero .wrap{display:flex;flex-wrap:wrap;gap:48px;align-items:center}
-.hero .txt{flex:1 1 440px;display:flex;flex-direction:column;gap:22px}
-.lead{font-size:19px;max-width:34em;color:#3a3a3a}
-.small{font-size:15px;color:#555}
-.phone-wrap{flex:1 1 340px;display:flex;justify-content:center}
-.phone{width:min(330px,100%);border-radius:40px;background:#121212;padding:12px;box-shadow:0 30px 60px -30px rgba(80,30,10,.45)}
-.scr{border-radius:30px;background:#fff;padding:18px 16px;display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:1.4}
-.lbl{font-weight:600;font-size:13px;color:#666}
-.cm{display:flex;gap:10px}
-.av{flex:none;width:30px;height:30px;border-radius:50%;background:#ffd2c4}
-.bub{align-self:flex-start;max-width:84%;padding:10px 12px;border-radius:18px;background:#f1f1f1}
-.card{padding:0;overflow:hidden}
-.card div:first-child{height:90px;background:#ffe1d6;display:flex;align-items:center;justify-content:center;color:#b23a1b;font-weight:600}
-.card div:last-child{padding:10px 12px}
-.me{align-self:flex-end;background:#ff5a36;color:#fff}
-.ok{align-self:center;padding:6px 12px;border-radius:99px;background:#e8f7ee;color:#17703f;font-weight:600;font-size:13px}
+.hero .txt{flex:1 1 420px;display:flex;flex-direction:column;gap:22px}
+.pill{align-self:flex-start;padding:6px 14px;border-radius:99px;background:var(--bl);color:var(--b);font-size:14px;font-weight:600}
+.lead{font-size:19px;max-width:32em;color:#3d4150}
+
+.win{flex:1 1 460px;border-radius:24px;background:#fff;border:1px solid var(--ln);box-shadow:0 30px 70px -35px rgba(40,60,140,.35);display:flex;overflow:hidden;min-height:430px}
+.rail{flex:none;width:64px;border-right:1px solid var(--ln);padding:16px 0;display:flex;flex-direction:column;align-items:center;gap:14px}
+.ava{width:38px;height:38px;border-radius:11px;background:var(--b2);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+.ic{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;color:#5d6273}
+.ic.on{background:var(--g);color:var(--b)}
+.pane{flex:1;padding:22px;display:flex;flex-direction:column;gap:14px;background:#fff}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ph b{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.chip{padding:4px 10px;border-radius:99px;background:#e7f6ec;color:#1b7a41;font-size:12.5px;font-weight:600;white-space:nowrap}
+.lead-row{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:14px;background:var(--g);font-size:14.5px}
+.lead-row .who{flex:1;min-width:0}
+.lead-row .who b{display:block;font-weight:600}
+.lead-row .who span{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.st{font-size:12.5px;font-weight:600;padding:4px 9px;border-radius:99px;white-space:nowrap}
+.s1{background:var(--bl);color:var(--b)}.s2{background:#fff4e5;color:#a55a00}.s3{background:#e7f6ec;color:#1b7a41}
+.dot{flex:none;width:34px;height:34px;border-radius:50%}
+.chat{margin-top:auto;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.bub{max-width:82%;padding:9px 12px;border-radius:16px;background:var(--g)}
+.bub.me{align-self:flex-end;background:var(--b);color:#fff}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.stat{padding:22px;border-radius:20px;border:1px solid var(--ln)}
+.stat b{display:block;font-size:30px;font-weight:800;color:var(--b);letter-spacing:-.02em}
 
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
-.step{padding:24px;border-radius:20px;background:#f6f6f4;display:flex;flex-direction:column;gap:10px}
-.num{width:44px;height:44px;border-radius:12px;background:#ff5a36;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}
-.step b{font-family:Onest,sans-serif;font-size:20px}
-.step span{color:#4a4a4a;font-size:16px}
+.step{padding:24px;border-radius:20px;background:var(--g);display:flex;flex-direction:column;gap:10px}
+.num{width:44px;height:44px;border-radius:12px;background:var(--b);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px}
+.step b{font-size:19px}
+.step span{color:#4a4f5e;font-size:16px}
 
-.dark{background:#121212;color:#fff}
-.feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px 36px}
-.feat{display:flex;gap:14px}
-.feat svg{flex:none;margin-top:3px}
-.feat b{display:block;font-weight:600;font-size:18px}
-.feat span{color:#c4c4c4;font-size:16px}
+.feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.feat{padding:22px;border-radius:20px;border:1px solid var(--ln);background:#fff;display:flex;flex-direction:column;gap:8px}
+.fi{width:44px;height:44px;border-radius:12px;background:var(--bl);color:var(--b);display:flex;align-items:center;justify-content:center}
+.feat b{font-size:18px;font-weight:700}
+.feat span{color:var(--mut);font-size:16px}
 
+.gr{background:var(--g)}
 .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
-.plan{padding:28px;border-radius:24px;background:#fff;display:flex;flex-direction:column;gap:16px;border:1px solid #f0d8cf}
-.plan.top{background:#121212;color:#fff;border-color:#121212}
-.ph{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.ph b{font-family:Onest,sans-serif;font-size:22px}
-.tag{padding:4px 10px;border-radius:99px;background:#ff5a36;color:#fff;font-size:13px;font-weight:600;white-space:nowrap}
-.price{font-family:Onest,sans-serif;font-weight:800;font-size:40px;white-space:nowrap}
-.per{font-size:16px;opacity:.75}
-.for{font-size:16px;opacity:.85}
-.plan ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;flex-grow:1}
+.plan{padding:28px;border-radius:24px;background:#fff;display:flex;flex-direction:column;gap:16px;border:1px solid var(--ln)}
+.plan.top{border:2px solid var(--b);box-shadow:0 24px 50px -30px rgba(76,110,245,.55)}
+.plh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.plh b{font-size:21px}
+.tag{padding:4px 10px;border-radius:99px;background:var(--b);color:#fff;font-size:13px;font-weight:600;white-space:nowrap}
+.price{font-weight:800;font-size:40px;white-space:nowrap;letter-spacing:-.02em}
+.per{font-size:16px;color:var(--mut)}
+.plan ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;flex-grow:1}
 .plan li{display:flex;gap:10px;font-size:16px}
-.plan li::before{content:"✓";color:#ff5a36;font-weight:700}
+.plan li::before{content:"";flex:none;width:20px;height:20px;margin-top:2px;border-radius:6px;background:var(--bl) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5 8.5 14 15 6.5' fill='none' stroke='%234c6ef5' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
 .plan .btn{width:100%}
 
-.cta{background:#ff5a36;color:#fff}
-.cta .wrap{display:flex;flex-wrap:wrap;gap:28px;align-items:center;justify-content:space-between}
+.cta .box{border-radius:28px;background:var(--b);color:#fff;padding:clamp(28px,5vw,56px);display:flex;flex-wrap:wrap;gap:28px;align-items:center;justify-content:space-between}
 .cta .txt{flex:1 1 420px;display:flex;flex-direction:column;gap:10px}
-.tel{font-family:Onest,sans-serif;font-weight:700;font-size:26px;white-space:nowrap;text-decoration:none}
-footer{padding:24px max(5vw,16px);background:#121212;color:#c4c4c4;font-size:14px}
+.tel{font-weight:800;font-size:26px;white-space:nowrap;text-decoration:none}
+.wh{background:#fff;color:var(--b)}
+.dk{background:rgba(255,255,255,.16);color:#fff}
+footer{padding:26px max(5vw,16px);border-top:1px solid var(--ln);color:var(--mut);font-size:14px}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
-@media(max-width:600px){.btn{flex:1 1 100%}nav{display:none}.lead{font-size:17px}}
+@media(max-width:700px){nav{display:none}.lead{font-size:17px}.hero .btn,.cta .btn{flex:1 1 100%}.rail{width:52px}.pane{padding:16px}.win{min-height:0}}
 </style>
 </head>
 <body>
 
 <header>
 <div class="wrap">
-<a class="logo d" href="#">
-<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#ff5a36"/><path d="M9 12h16v9h-8l-5 4v-4H9z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg>
+<a class="logo" href="#">
+<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#4c6ef5"/><path d="M9 12h16v9h-8l-5 4v-4H9z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg>
 Komment Bot</a>
 <nav aria-label="Bo'limlar">
 <a href="#qanday">Qanday ishlaydi</a>
@@ -108,6 +127,7 @@ Komment Bot</a>
 <a href="#tarif">Tariflar</a>
 <a href="#aloqa">Aloqa</a>
 </nav>
+<a class="btn pri" href="https://t.me/the_D_I_Y_O_R" target="_blank" rel="noopener">Ulanish</a>
 </div>
 </header>
 
@@ -115,97 +135,114 @@ Komment Bot</a>
 <section class="band hero">
 <div class="wrap">
 <div class="txt">
-<h1>Instagram izohlariga bot o'zi javob beradi va mijoz raqamini oladi</h1>
-<p class="lead">Mijoz postga «narxi?» deb yozadi — Komment Bot izohga javob qaytaradi, Direct'ga ma'lumot yuboradi va telefon raqamini so'raydi. Siz esa tayyor lidni panelda ko'rasiz.</p>
+<span class="pill">Instagram uchun avtomatlashtirish</span>
+<h1>Izohga javob, Direct va mijoz raqami — avtomatik</h1>
+<p class="lead">Mijoz postga «narxi?» deb yozadi — Komment Bot izohga javob beradi, Direct'ga ma'lumot yuboradi va telefon raqamini so'raydi. Tayyor lid shaxsiy panelingizga tushadi.</p>
 <div class="row">
-<a class="btn or" href="tel:+998902327158">
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.8 2z"/></svg>
-Qo'ng'iroq qilish</a>
-<a class="btn bk" href="https://t.me/the_D_I_Y_O_R" target="_blank" rel="noopener">
+<a class="btn pri" href="https://t.me/the_D_I_Y_O_R" target="_blank" rel="noopener">
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 4 3 11l6 2 2 6 3-4 5 4z"/><path d="m9 13 8-6"/></svg>
 Telegram'da yozish</a>
+<a class="btn sec" href="tel:+998902327158">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.8 2z"/></svg>
++998 90 232 71 58</a>
 </div>
-<p class="small">+998 90 232 71 58 · O'rnatishda yordam beramiz</p>
+<p class="mut" style="font-size:15px">Akkauntni ulashda yordam beramiz · Ish vaqti 8:00–18:00</p>
 </div>
-<div class="phone-wrap">
-<div class="phone" role="img" aria-label="Namuna: izohga javob va Direct suhbati">
-<div class="scr">
-<div class="lbl">Izohlar</div>
-<div class="cm"><div class="av"></div><div><b>aziza_shop</b> narxi qancha?</div></div>
-<div class="cm" style="padding-left:26px"><div class="av" style="width:26px;height:26px;background:#ff5a36"></div><div><b>sizning_dokon</b> @aziza_shop salom! Ma'lumotni Direct'ga yubordik</div></div>
-<div style="height:1px;background:#eee;margin:4px 0"></div>
-<div class="lbl">Direct</div>
-<div class="bub card"><div>Mahsulot kartasi</div><div>Narxi, ranglari va yetkazib berish haqida.</div></div>
+
+<div class="win" role="img" aria-label="Komment Bot paneli: lidlar ro'yxati va Direct suhbati (namuna)">
+<div class="rail" aria-hidden="true">
+<div class="ava">K</div>
+<div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11 12 4l9 7v9H3z"/></svg></div>
+<div class="ic on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5 6.5-5s5.7 1.5 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.3 0 4 1.3 4.5 4"/></svg></div>
+<div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H9l-5 4z"/></svg></div>
+<div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 14 3-3 3 2 4-5"/></svg></div>
+<div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 3 3 10.5l7 2.5 2.5 7z"/></svg></div>
+<div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg></div>
+</div>
+<div class="pane">
+<div class="ph"><b>Lidlar</b><span class="chip">Bot yoqilgan</span></div>
+<div class="lead-row"><div class="dot" style="background:#ffd2c4"></div><div class="who"><b>aziza_shop</b><span>+998 90 123 45 67 · «narxi?»</span></div><span class="st s1">Yangi</span></div>
+<div class="lead-row"><div class="dot" style="background:#cfe0ff"></div><div class="who"><b>sardor.uy</b><span>+998 93 555 20 10 · «info»</span></div><span class="st s2">Bog'lanildi</span></div>
+<div class="lead-row"><div class="dot" style="background:#d6f2df"></div><div class="who"><b>malika_home</b><span>+998 97 700 11 22 · «paqir»</span></div><span class="st s3">Sotildi</span></div>
+<div class="chat">
 <div class="bub">Telefon raqamingizni qoldiring, o'zimiz qo'ng'iroq qilamiz.</div>
 <div class="bub me">+998 90 123 45 67</div>
-<div class="ok">Yangi lid panelga tushdi</div>
 </div>
 </div>
 </div>
 </div>
 </section>
 
-<section class="band" id="qanday">
+<section class="band" style="padding-block:clamp(28px,4vw,48px)">
+<div class="wrap stats">
+<div class="stat"><b>24/7</b><span class="mut">Kechasi ham javob beradi</span></div>
+<div class="stat"><b>15 xil</b><span class="mut">Takrorlanmas izoh javoblari</span></div>
+<div class="stat"><b>Har post</b><span class="mut">Uchun alohida javoblar</span></div>
+<div class="stat"><b>Kirill + lotin</b><span class="mut">Ikkalasini ham tushunadi</span></div>
+</div>
+</section>
+
+<section class="band" id="qanday" style="padding-top:0">
 <div class="wrap col">
 <h2>4 qadamda mijoz sizga keladi</h2>
 <div class="steps">
-<div class="step"><div class="num d">1</div><b>Mijoz izoh yozadi</b><span>«Narxi?», «paqir», «info» — siz belgilagan kalit so'zlar.</span></div>
-<div class="step"><div class="num d">2</div><b>Bot izohga javob beradi</b><span>Nikneymini belgilab, har safar boshqacha so'z bilan.</span></div>
-<div class="step"><div class="num d">3</div><b>Direct'ga ma'lumot boradi</b><span>Rasmli karta, narx va tafsilotlar bilan.</span></div>
-<div class="step"><div class="num d">4</div><b>Raqam panelga tushadi</b><span>Mijoz raqamini qoldiradi, siz qo'ng'iroq qilasiz.</span></div>
+<div class="step"><div class="num">1</div><b>Mijoz izoh yozadi</b><span>«Narxi?», «paqir», «info» — siz belgilagan kalit so'zlar.</span></div>
+<div class="step"><div class="num">2</div><b>Bot izohga javob beradi</b><span>Nikneymini belgilab, har safar boshqacha so'z bilan.</span></div>
+<div class="step"><div class="num">3</div><b>Direct'ga ma'lumot boradi</b><span>Rasmli karta, narx va tafsilotlar bilan.</span></div>
+<div class="step"><div class="num">4</div><b>Raqam panelga tushadi</b><span>Mijoz raqamini qoldiradi, siz qo'ng'iroq qilasiz.</span></div>
 </div>
 </div>
 </section>
 
-<section class="band dark" id="imkoniyat">
+<section class="band gr" id="imkoniyat">
 <div class="wrap col">
 <h2>Nimalar qila oladi</h2>
 <div class="feats" id="feats"></div>
 </div>
 </section>
 
-<section class="band hero" id="tarif">
+<section class="band" id="tarif">
 <div class="wrap col">
 <div style="display:flex;flex-direction:column;gap:8px">
 <h2>Tariflar</h2>
-<p class="small">Bitta Instagram akkaunt uchun, oylik to'lov.</p>
+<p class="mut">Bitta Instagram akkaunt uchun, oylik to'lov.</p>
 </div>
 <div class="plans">
 <div class="plan">
-<div class="ph"><b>Boshlang'ich</b></div>
+<div class="plh"><b>Boshlang'ich</b></div>
 <div><span class="price">149 000</span> <span class="per">so'm / oy</span></div>
-<p class="for">Endi boshlayotgan sahifalar uchun</p>
+<p class="mut">Endi boshlayotgan sahifalar uchun</p>
 <ul><li>10 tagacha kalit so'z</li><li>Izohga javob + Direct</li><li>Raqam so'rash</li><li>Lidlar paneli</li></ul>
-<a class="btn bk" href="https://t.me/the_D_I_Y_O_R" target="_blank" rel="noopener">Ulanish uchun yozish</a>
+<a class="btn sec" href="https://t.me/the_D_I_Y_O_R" target="_blank" rel="noopener">Ulanish uchun yozish</a>
 </div>
 <div class="plan top">
-<div class="ph"><b>Biznes</b><span class="tag">Ko'p tanlanadi</span></div>
+<div class="plh"><b>Biznes</b><span class="tag">Ko'p tanlanadi</span></div>
 <div><span class="price">299 000</span> <span class="per">so'm / oy</span></div>
-<p class="for">Faol savdo qiladigan do'konlar uchun</p>
+<p class="mut">Faol savdo qiladigan do'konlar uchun</p>
 <ul><li>Cheksiz kalit so'zlar</li><li>Rasmli mahsulot kartalari</li><li>Har bir post uchun avtomatlashtirish</li><li>15 xil javob va @nikneym</li><li>Ertasi kuni eslatma</li></ul>
-<a class="btn or" href="https://t.me/the_D_I_Y_O_R" target="_blank" rel="noopener">Ulanish uchun yozish</a>
+<a class="btn pri" href="https://t.me/the_D_I_Y_O_R" target="_blank" rel="noopener">Ulanish uchun yozish</a>
 </div>
 <div class="plan">
-<div class="ph"><b>To'liq xizmat</b></div>
+<div class="plh"><b>To'liq xizmat</b></div>
 <div><span class="price">499 000</span> <span class="per">so'm / oy</span></div>
-<p class="for">Hammasini biz sozlab beramiz</p>
+<p class="mut">Hammasini biz sozlab beramiz</p>
 <ul><li>Biznes tarifidagi hammasi</li><li>Akkauntni o'zimiz ulaymiz</li><li>Matn va kartalarni yozib beramiz</li><li>Har oy sozlamalarni yangilash</li></ul>
-<a class="btn bk" href="https://t.me/the_D_I_Y_O_R" target="_blank" rel="noopener">Ulanish uchun yozish</a>
+<a class="btn sec" href="https://t.me/the_D_I_Y_O_R" target="_blank" rel="noopener">Ulanish uchun yozish</a>
 </div>
 </div>
 </div>
 </section>
 
-<section class="band cta" id="aloqa">
-<div class="wrap">
+<section class="band cta" id="aloqa" style="padding-top:0">
+<div class="wrap box">
 <div class="txt">
 <h2>Botni bugun ulaymiz</h2>
-<p style="font-size:18px">Qo'ng'iroq qiling yoki Telegram'da yozing — akkauntingizni o'zimiz ulab, birinchi kalit so'zlarni birga sozlaymiz.</p>
+<p style="font-size:18px;opacity:.92">Qo'ng'iroq qiling yoki Telegram'da yozing — akkauntingizni ulab, birinchi kalit so'zlarni birga sozlaymiz.</p>
 <a class="tel" href="tel:+998902327158">+998 90 232 71 58</a>
 </div>
 <div class="row">
-<a class="btn wh" href="tel:+998902327158">Qo'ng'iroq qilish</a>
-<a class="btn bk" href="https://t.me/the_D_I_Y_O_R" target="_blank" rel="noopener">Telegram'da yozish</a>
+<a class="btn wh" href="https://t.me/the_D_I_Y_O_R" target="_blank" rel="noopener">Telegram'da yozish</a>
+<a class="btn dk" href="tel:+998902327158">Qo'ng'iroq qilish</a>
 </div>
 </div>
 </section>
@@ -214,24 +251,33 @@ Telegram'da yozish</a>
 <footer>
 <div class="wrap">
 <div>© 2026 Komment Bot — Instagram uchun izoh va Direct avtomatlashtirish</div>
-<div>Ish vaqti: 8:00–18:00</div>
+<div>Telegram: @the_D_I_Y_O_R</div>
 </div>
 </footer>
 
 <script>
 {
+const I={
+r:'<path d="M4 7h11l-3-3M20 17H9l3 3"/>',
+a:'<circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/>',
+c:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+p:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="m10 9 5 3-5 3z"/>',
+t:'<path d="M4 6h7M7.5 6v12M13 18l3.5-9 3.5 9M14.2 15h4.6"/>',
+f:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1"/>',
+l:'<path d="M4 6h16M4 12h16M4 18h10"/>',
+k:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'
+};
 const feats=[
-['15 xil takrorlanmas javob',"Izohlarga javoblar ketma-ket bir xil bo'lib qolmaydi."],
-["@nikneym bilan murojaat","Har bir javobda mijozning nomi belgilanadi."],
-['Rasmli mahsulot kartasi',"Direct'ga rasm, matn va «Batafsil» tugmasi boradi."],
-['Har bir post uchun alohida',"Bitta yoki bir nechta videoga o'z javoblarini bog'lang."],
-['Kirill va lotinni tushunadi',"«пакир», «paqir», «pakir» — barchasi bitta so'z."],
-["Raqamni o'zi so'raydi","Javob bo'lmasa, ertasi kuni bir marta muloyim eslatadi."],
-['Lidlar paneli',"Yangi, bog'lanildi, sotildi — har bir mijoz holati."],
-['Shaxsiy login-parol',"Panelingizga telefondan ham kirasiz, boshqalar ko'rmaydi."]
+['r','15 xil takrorlanmas javob',"Izohlarga javoblar ketma-ket bir xil bo'lib qolmaydi."],
+['a','@nikneym bilan murojaat',"Har bir javobda mijozning nomi belgilanadi."],
+['c','Rasmli mahsulot kartasi',"Direct'ga rasm, matn va «Batafsil» tugmasi boradi."],
+['p','Har bir post uchun alohida',"Bitta yoki bir nechta videoga o'z javoblarini bog'lang."],
+['t','Kirill va lotinni tushunadi',"«пакир», «paqir», «pakir» — barchasi bitta so'z."],
+['f',"Raqamni o'zi so'raydi","Javob bo'lmasa, ertasi kuni bir marta muloyim eslatadi."],
+['l','Lidlar paneli',"Yangi, bog'lanildi, sotildi — har bir mijoz holati."],
+['k','Shaxsiy login-parol',"Panelingizga telefondan ham kirasiz, boshqalar ko'rmaydi."]
 ];
-const tick='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ff7a5c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>';
-document.getElementById('feats').innerHTML=feats.map(([t,d])=>`<div class="feat">${tick}<div><b>${t}</b><span>${d}</span></div></div>`).join('');
+document.getElementById('feats').innerHTML=feats.map(([i,t,d])=>`<div class="feat"><div class="fi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[i]}</svg></div><b>${t}</b><span>${d}</span></div>`).join('');
 }
 </script>
 </body>
