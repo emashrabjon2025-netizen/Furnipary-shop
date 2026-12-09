@@ -63,6 +63,20 @@ NARXLAR:
 - [Narxlarni shu yerga yozing]`,
 };
 
+// 🎯 Professional sotuvchi uslubi — serverdagi standart bilan bir xil (api/_ai.js SALES_DEFAULT)
+const SALES_DEFAULT = `1. Salom va iliqlik: birinchi javobda qisqa, samimiy salom. "Siz" deb hurmat bilan murojaat qil.
+2. Ehtiyojni aniqla: mijoz umumiy so'rasa ("narxi?", "info") — darrov ro'yxat tashlama, avval BITTA aniqlovchi savol ber: qaysi mahsulot, o'lcham, kim uchun yoki qayerga.
+3. Narx + foyda: narxni aytganda doim bitta asosiy foyda bilan bog'la (kafolat, sifat, uzoq xizmat, dastavka). Variantlar ko'p bo'lsa 2–3 tasini ayt: arzonroq, o'rta, eng yaxshisi.
+4. E'tirozlar:
+ - "Qimmat" — narxni xizmat muddatiga bo'lib tushuntir (masalan, kafolat yillari), sifat va kafolatni eslat; bilimlarda bo'lsa arzonroq variantni taklif qil.
+ - "O'ylab ko'raman" — muloyim qilib nimani o'ylayotganini so'ra yoki qaror uchun kerakli ma'lumotni (rasm, o'lcham, kafolat) taklif qil.
+ - "Boshqa joyda arzon" — raqobatchini yomonlama; original mahsulot, kafolat va xizmat farqini tushuntir.
+ - "Keyinroq" — faqat bilimlarda haqiqiy aksiya bo'lsa, uni eslat.
+5. Yopish: mijoz qiziqsa (o'lcham aytdi, "qanday olsam bo'ladi", "dastavka bormi", "qayerdasiz") — keyingi aniq qadamni taklif qil: buyurtma, ko'rgani kelish yoki aniq hisob; va "buy": true qil.
+6. Qo'shimcha sotuv: mos bo'lsa, bilimlardagi bitta to'ldiruvchi mahsulotni qisqa tavsiya qil. Majburlama.
+7. Ohang: ishonchli, samimiy, bosimsiz. Yolg'on shoshiltirma ("faqat bugun", "oxirgisi qoldi") — faqat bilimlarda yozilgan bo'lsa.
+8. Har javob oxirida suhbatni davom ettiradigan bitta savol yoki keyingi qadam bo'lsin (raqam so'ramasdan).`;
+
 export function mountAi(box, { api, save }) {
   let S = {};
   let hist = [];
@@ -80,6 +94,15 @@ export function mountAi(box, { api, save }) {
         <button type="button" class="btn btn-line btn-sm" data-tpl="furnipart">FURNIPART</button>
       </div>
       <button class="btn btn-yellow" type="submit">💾 Bilimlarni saqlash</button>
+    </form>
+    <form id="aiSalesForm" class="pform ai-cat">
+      <b>🎯 Sotuvchi uslubi</b>
+      <small class="muted">Bot qanday sotishi: ehtiyojni aniqlash, narx + foyda, e'tirozlarga javob ("qimmat", "o'ylab ko'raman"), sotuvni yopish, qo'shimcha taklif. Standart — professional sotuvchi skripti; xohlasangiz o'zingizga moslang.</small>
+      <textarea name="aiSales" rows="14" maxlength="6000"></textarea>
+      <div class="ai-tpl">
+        <button class="btn btn-yellow btn-sm" type="submit">💾 Saqlash</button>
+        <button type="button" class="btn btn-line btn-sm" id="aiSalesReset">↺ Standartga qaytarish</button>
+      </div>
     </form>
     <div class="ai-cat">
       <b>📄 Prays-list</b> <span class="pill" id="aiCatState">yo'q</span>
@@ -197,6 +220,8 @@ export function mountAi(box, { api, save }) {
     $("#aiState", box).textContent = on ? (key ? "YOQILGAN" : "KALIT KUTILMOQDA") : "O'CHIQ";
     $("#aiState", box).className = "pill " + (on && key ? "ok" : "late");
     if (!(document.activeElement && f.contains(document.activeElement)) && !f.dataset.dirty) f.aiPrompt.value = S.aiPrompt || "";
+    const sf = $("#aiSalesForm", box);
+    if (!(document.activeElement && sf.contains(document.activeElement)) && !sf.dataset.dirty) sf.aiSales.value = String(S.aiSales || "").trim() || SALES_DEFAULT;
   }
 
   f.aiPrompt.addEventListener("input", () => (f.dataset.dirty = "1"));
@@ -223,6 +248,23 @@ export function mountAi(box, { api, save }) {
     await save({ aiPrompt: f.aiPrompt.value.trim() });
     delete f.dataset.dirty;
     toast("✅ Bilimlar saqlandi");
+  });
+
+  const sf = $("#aiSalesForm", box);
+  sf.aiSales.addEventListener("input", () => (sf.dataset.dirty = "1"));
+  sf.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const v = sf.aiSales.value.trim();
+    await save({ aiSales: v === SALES_DEFAULT.trim() ? "" : v });
+    delete sf.dataset.dirty;
+    toast("🎯 Sotuvchi uslubi saqlandi");
+  });
+  $("#aiSalesReset", box).addEventListener("click", async () => {
+    if (!confirm("Standart professional sotuvchi uslubiga qaytarilsinmi?")) return;
+    sf.aiSales.value = SALES_DEFAULT;
+    await save({ aiSales: "" });
+    delete sf.dataset.dirty;
+    toast("Standart uslub qo'yildi");
   });
 
   // ---------- rasmlar ----------
@@ -292,7 +334,7 @@ export function mountAi(box, { api, save }) {
     hist.push({ r: "b", t: "…" });
     drawChat();
     const asks = prev.filter((h) => h.asked).length;
-    const j = await api("aiTest", { text, hist: prev.map(({ r, t, asked }) => ({ r, t, asked: !!asked })), asks, prompt: f.aiPrompt.value });
+    const j = await api("aiTest", { text, hist: prev.map(({ r, t, asked }) => ({ r, t, asked: !!asked })), asks, prompt: f.aiPrompt.value, sales: $("#aiSalesForm", box).aiSales.value });
     hist.pop();
     if (!j.ok) hist.push({ r: "b", t: "⚠ " + (j.reason || "xato") });
     else hist.push({ r: "b", t: j.reply, asked: j.askedPhone, img: j.photo ? j.photo.url : "", note: [j.askedPhone ? "raqam so'radi" : "", j.handoff ? "🙋 operatorga o'tkazdi" : ""].filter(Boolean).join(" · ") });

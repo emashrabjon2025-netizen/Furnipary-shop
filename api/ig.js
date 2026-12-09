@@ -803,7 +803,7 @@ async function aiCatalogAction(bot, x, res) {
 // Panel: AI'ni sinab ko'rish (Instagram'ga hech narsa yuborilmaydi)
 async function aiTest(bot, x, res) {
   if (!hasAi()) return res.status(200).json({ ok: false, noKey: true, reason: "Vercel'da GEMINI_API_KEY qo'shilmagan" });
-  const S = { ...(await settings(bot)), ...(x.prompt !== undefined ? { aiPrompt: String(x.prompt || "") } : {}) };
+  const S = { ...(await settings(bot)), ...(x.prompt !== undefined ? { aiPrompt: String(x.prompt || "") } : {}), ...(x.sales !== undefined ? { aiSales: String(x.sales || "") } : {}) };
   const hist = (Array.isArray(x.hist) ? x.hist : []).slice(-12).map((h) => ({ r: h.r === "b" ? "b" : "u", t: clip(h.t, 600), ask: !!h.asked }));
   try {
     const out = await chatReply({ S, convo: { hist, aiAsks: Number(x.asks) || 0 }, text: clip(x.text, 600), catalog: await loadCatalog(bot), photos: await loadPhotos(bot), docs: await loadDocs(bot) });
