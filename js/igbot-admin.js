@@ -135,26 +135,73 @@ function renderSettings() {
   f.replyAll.checked = !!S.replyAll;
 }
 
+// 🔤 Kalit so'zlar: filtr, qidiruv, guruhlar (📌 postlar / 🔤 umumiy), ixcham kartalar
+let kwTab = "all";
+let kwQ = "";
+const kwList = (r) => String(r.keywords || "").split(",").map((x) => x.trim()).filter((x) => x && x !== "*");
+const hasPosts = (r) => (Array.isArray(r.medias) && r.medias.length > 0) || !!r.media;
+function kwCard(r) {
+  const kws = kwList(r);
+  const any = String(r.keywords || "").split(",").map((x) => x.trim()).includes("*");
+  const title = r.product || kws.slice(0, 3).join(", ") || (any ? "Har qanday izoh" : "Qoida");
+  const posts = hasPosts(r) ? (Array.isArray(r.medias) && r.medias.length ? r.medias.length : 1) : 0;
+  const hits = Number(r.hits) || 0;
+  const chips = [
+    ...(posts ? [`<span class="post">📌 ${posts === 1 ? esc((r.mediaInfo && r.mediaInfo[0] && r.mediaInfo[0].type) || r.mediaType || "Post") : posts + " ta post"}</span>`] : []),
+    ...(any ? [`<span class="post">har qanday izoh</span>`] : []),
+    ...(r.img ? [`<span class="img">🖼 karta</span>`] : []),
+    ...kws.slice(0, 6).map((k) => `<span>${esc(k)}</span>`),
+    ...(kws.length > 6 ? [`<span>+${kws.length - 6}</span>`] : []),
+  ].join("");
+  return `<div class="kw-card ${r.active === false ? "off" : ""}">
+    ${(() => {
+      const th = r.img || (r.mediaInfo && r.mediaInfo[0] && r.mediaInfo[0].thumb) || r.mediaThumb || "";
+      return th ? `<img class="kw-thumb" src="${esc(th)}" alt="" />` : `<div class="kw-thumb">${posts ? "📌" : "🔤"}</div>`;
+    })()}
+    <div class="kw-main">
+      <div class="kw-title"><b>${esc(title)}</b><span class="kw-hits ${hits >= 10 ? "hot" : ""}">${hits} marta</span></div>
+      <div class="kw-chips">${chips}</div>
+      <p class="kw-dm">${esc(r.dm || "")}</p>
+    </div>
+    <div class="kw-act">
+      <label class="switch small grow"><input type="checkbox" data-ig-active="${r.id}" ${r.active === false ? "" : "checked"}> ${r.active === false ? "o'chiq" : "faol"}</label>
+      <button type="button" class="btn btn-line btn-sm" data-ig-edit="${r.id}">✏️ O'zgartirish</button>
+      <button type="button" class="btn btn-red btn-sm" data-ig-del="${r.id}" aria-label="O'chirish">🗑</button>
+    </div>
+  </div>`;
+}
 function renderRules() {
   renderIce();
-  $("#igRules").innerHTML = rules.length
-    ? rules
-        .map(
-          (r) => `<div class="ig-rule ${r.active === false ? "off" : ""}">
-          <div class="ig-rule-top"><b>${esc(String(r.keywords || "").split(",").map((x) => x.trim()).filter((x) => x && x !== "*").join(", ") || "har qanday izoh")}</b><span class="pill">${Number(r.hits) || 0} marta</span></div>
-          ${postBadge(r)}
-          ${r.img ? `<div><img class="ig-rule-img" src="${r.img}" alt="" /><span class="pill ok">🖼 rasmli karta</span> <small class="muted">${esc(r.cardTitle || r.product || "")}</small></div>` : ""}
-          ${r.product ? `<span class="pill type">${esc(r.product)}</span>` : ""}
-          <p class="small muted">${esc(r.dm).slice(0, 160)}</p>
-          <div class="btn-row">
-            <label class="switch small"><input type="checkbox" data-ig-active="${r.id}" ${r.active === false ? "" : "checked"}> faol</label>
-            <button type="button" class="btn btn-line btn-sm" data-ig-edit="${r.id}">✏️ O'zgartirish</button>
-            <button type="button" class="btn btn-red btn-sm" data-ig-del="${r.id}">O'chirish</button>
-          </div>
-        </div>`
-        )
-        .join("")
-    : `<p class="muted small">Hali kalit so'z yo'q.</p><button type="button" class="btn btn-yellow btn-sm" id="igSeed">Namuna qoidalarni qo'shish (matras, Blum, Higold, narx)</button>`;
+  const box = $("#igRules");
+  if (!rules.length) {
+    $("#kwTabs").innerHTML = "";
+    box.innerHTML = `<p class="muted small">Hali kalit so'z yo'q.</p><button type="button" class="btn btn-yellow btn-sm" id="igSeed">Namuna qoidalarni qo'shish (matras, Blum, Higold, narx)</button>`;
+    return;
+  }
+  const n = { all: rules.length, post: rules.filter(hasPosts).length, kw: rules.filter((r) => !hasPosts(r)).length, off: rules.filter((r) => r.active === false).length };
+  const tabs = [["all", "Hammasi"], ["post", "📌 Postlar"], ["kw", "🔤 Kalit so'zlar"], ["off", "⏸ O'chiq"]];
+  $("#kwTabs").innerHTML = tabs.filter(([k]) => k === "all" || n[k]).map(([k, t]) => `<button type="button" data-kw-tab="${k}" class="${kwTab === k ? "on" : ""}">${t} · ${n[k]}</button>`).join("");
+  const q = kwQ.toLowerCase();
+  let list = rules.filter((r) => (kwTab === "post" ? hasPosts(r) : kwTab === "kw" ? !hasPosts(r) : kwTab === "off" ? r.active === false : true));
+  if (q) list = list.filter((r) => `${r.keywords || ""} ${r.product || ""} ${r.dm || ""} ${r.cardTitle || ""}`.toLowerCase().includes(q));
+  // faollar oldin, keyin ko'p ishlaganlari yuqorida
+  const sort = (a, b) => (a.active === false) - (b.active === false) || (Number(b.hits) || 0) - (Number(a.hits) || 0);
+  const posts = list.filter(hasPosts).sort(sort);
+  const general = list.filter((r) => !hasPosts(r)).sort(sort);
+  const group = (title, hint, arr) => (arr.length ? `<div class="kw-group"><span>${title} · ${arr.length}</span><span>${hint}</span></div>` + arr.map(kwCard).join("") : "");
+  box.innerHTML =
+    group("📌 Post qoidalari", "faqat tanlangan postlarda, ustun turadi", posts) + group("🔤 Umumiy kalit so'zlar", "barcha postlar va Direct", general) ||
+    `<div class="kw-empty">Hech narsa topilmadi${q ? ` — «${esc(kwQ)}»` : ""}</div>`;
+}
+function openRuleForm(title) {
+  $("#kwFormBox").hidden = false;
+  $("#kwFormTitle").textContent = title;
+  $("#kwFormBox").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function closeRuleForm() {
+  const f = $("#igRuleForm");
+  f.reset();
+  $("#kwFormBox").hidden = true;
 }
 
 const STEP = { ask_phone: ["raqam kutilmoqda", "today"], done: ["raqam olindi", "ok"] };
@@ -291,9 +338,28 @@ function bind() {
     f.reset();
     f.id.value = "";
     setPreview("", true);
+    closeRuleForm();
     toast("Saqlandi");
   });
   $("#igRuleForm").addEventListener("reset", (e) => setTimeout(() => ((e.target.id.value = ""), setPreview("", true), picker.reset())));
+
+  // filtr, qidiruv, yangi qoida
+  $("#kwTabs").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-kw-tab]");
+    if (!b) return;
+    kwTab = b.dataset.kwTab;
+    renderRules();
+  });
+  $("#kwSearch").addEventListener("input", (e) => {
+    kwQ = e.target.value.trim();
+    renderRules();
+  });
+  $("#kwNew").addEventListener("click", () => {
+    const f = $("#igRuleForm");
+    f.reset();
+    setTimeout(() => openRuleForm("➕ Yangi qoida"));
+  });
+  $("#kwClose").addEventListener("click", closeRuleForm);
 
   $("#igImgFile").addEventListener("change", async (e) => {
     const file = e.target.files[0];
@@ -311,7 +377,7 @@ function bind() {
   $("#igImgDel").addEventListener("click", () => setPreview(""));
 
   $("#igRules").addEventListener("click", async (e) => {
-    const t = e.target;
+    const t = e.target.closest("button") || e.target;
     if (t.id === "igSeed") {
       t.disabled = true;
       for (const s of SAMPLES) await addDoc(collection(db, "igRules"), { ...s, active: true, hits: 0, createdAt: serverTimestamp() });
@@ -331,7 +397,7 @@ function bind() {
       f.link.value = r.link || "";
       setPreview(r.img || "", true);
       picker.fill(r);
-      f.scrollIntoView({ behavior: "smooth", block: "center" });
+      openRuleForm("✏️ Qoidani o'zgartirish: " + (r.product || kwList(r).slice(0, 2).join(", ") || "qoida"));
     }
     const del = t.dataset.igDel;
     if (del && confirm("Bu qoidani o'chirasizmi?")) await deleteDoc(doc(db, "igRules", del));
