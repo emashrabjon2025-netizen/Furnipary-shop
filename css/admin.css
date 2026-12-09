@@ -367,3 +367,38 @@ button.pill { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-w
 .kw-form { border: 2px solid #111; border-radius: 16px; padding: 14px; margin-top: 14px; background: #fffdf3; }
 .kw-form-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .kw-form-head h3 { margin: 0; }
+
+/* 🤖 Instagram bot — ChatPlace uslubidagi yon menyu */
+.igx { display: grid; grid-template-columns: 228px minmax(0, 1fr); gap: 18px; align-items: start; }
+.igx-nav { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 8px; }
+.igx-nav button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 11px; background: transparent; font: inherit; font-size: 15px; font-weight: 600; color: #333; text-align: left; cursor: pointer; }
+.igx-nav button:hover { background: #f5f5f3; }
+.igx-nav button.on { background: #111; color: #fff; }
+.igx-nav .i { width: 24px; text-align: center; font-size: 18px; }
+.igx-nav .s { display: none; }
+.igx-nav hr { border: 0; border-top: 1px solid var(--line); margin: 4px 6px; }
+.igx-main { min-width: 0; }
+.igx-main > .panel[hidden] { display: none; }
+.igx-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 2px 2px 12px; }
+.igx-top b { font-size: 22px; }
+@media (max-width: 760px) {
+  .igx { grid-template-columns: 62px minmax(0, 1fr); gap: 10px; }
+  .igx-nav { top: 70px; padding: 6px 4px; border-radius: 14px; }
+  .igx-nav button { flex-direction: column; justify-content: center; gap: 2px; min-height: 56px; padding: 4px 2px; text-align: center; }
+  .igx-nav .l { display: none; }
+  .igx-nav .s { display: block; font-size: 10.5px; line-height: 1.1; }
+  .igx-top b { font-size: 18px; }
+}
+.rep-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.rep-kpi { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.rep-kpi b { display: block; font-size: 24px; line-height: 1.1; }
+.rep-kpi small { color: #777; }
+.rep-h { margin: 14px 0 6px; font-size: 14px; color: #555; }
+.rep-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; margin-bottom: 7px; font-size: 14px; }
+.rep-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rep-bar em { font-style: normal; font-weight: 700; white-space: nowrap; }
+.rep-bar i { grid-column: 1 / -1; height: 7px; border-radius: 9px; background: #f0efe9; overflow: hidden; }
+.rep-bar i::before { content: ""; display: block; height: 100%; width: var(--w); background: #f5c518; border-radius: 9px; }
+.ph-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.ph-row a { font-weight: 700; white-space: nowrap; }
+.ph-row small { color: #777; }

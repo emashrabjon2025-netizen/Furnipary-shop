@@ -8,6 +8,7 @@ import { db, auth, collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc
 import { limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const pad = (n) => String(n).padStart(2, "0");
 const when = (ms) => {
@@ -124,6 +125,8 @@ function renderSettings() {
   $("#igEnabled").checked = !!S.enabled;
   $("#igState").textContent = S.enabled ? "YOQILGAN" : "O'CHIQ";
   $("#igState").className = "pill " + (S.enabled ? "ok" : "late");
+  $("#igState2").textContent = S.enabled ? "Bot yoqilgan" : "Bot o'chiq";
+  $("#igState2").className = "pill " + (S.enabled ? "ok" : "late");
   $("#igVerify").textContent = S.verifyToken || "…";
   $("#igSecretState").textContent = S.appSecret ? "saqlangan ✓" : "saqlanmagan";
   const f = $("#igTextForm");
@@ -172,6 +175,7 @@ function kwCard(r) {
 }
 function renderRules() {
   renderIce();
+  renderReport();
   const box = $("#igRules");
   if (!rules.length) {
     $("#kwTabs").innerHTML = "";
@@ -203,6 +207,89 @@ function closeRuleForm() {
   f.reset();
   $("#kwFormBox").hidden = true;
 }
+
+// ---------- ChatPlace uslubidagi yon menyu ----------
+const SECS = { auto: "⚡ Avtomatizatsiyalar", kw: "🔤 Kalit so'zlar", hisobot: "📊 Hisobot", nomer: "📞 Nomerlar", ulanish: "🔌 Instagramga ulanish", jurnal: "📜 Jurnal", ai: "🧠 AI suhbat", panels: "👥 Bot panellari" };
+let sec = "auto";
+try {
+  sec = SECS[localStorage.getItem("igxSec")] ? localStorage.getItem("igxSec") : "auto";
+} catch (_) {}
+function showSec(name) {
+  sec = SECS[name] ? name : "auto";
+  try {
+    localStorage.setItem("igxSec", sec);
+  } catch (_) {}
+  $$("#igxNav [data-sec]").forEach((b) => b.classList.toggle("on", b.dataset.sec === sec));
+  $$(".igx-main > .panel[data-sec]").forEach((p) => (p.hidden = !p.dataset.sec.split(" ").includes(sec)));
+  $("#igxTitle").textContent = SECS[sec];
+  // Avtomatizatsiyalar = postga bog'langan qoidalar, Kalit so'zlar = umumiy qoidalar
+  if (sec === "auto" || sec === "kw") {
+    kwTab = sec === "auto" ? "post" : "kw";
+    $("#kwHead").textContent = sec === "auto" ? "📌 Post avtomatizatsiyalari" : "🔤 Kalit so'zlar";
+    $("#kwTabs").hidden = true;
+    $("#kwNew").textContent = sec === "auto" ? "➕ Post uchun avtomatizatsiya" : "➕ Yangi kalit so'z";
+    renderRules();
+  }
+}
+
+let convosAll = [];
+const dayOf = (ms) => {
+  const d = new Date(Number(ms) || 0);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const bars = (pairs, unit = "") => {
+  const max = Math.max(1, ...pairs.map((p) => p[1]));
+  return pairs.length ? pairs.map(([k, v]) => `<div class="rep-bar"><span>${esc(k)}</span><em>${v}${unit}</em><i style="--w:${Math.round((v / max) * 100)}%"></i></div>`).join("") : `<p class="muted small">Ma'lumot yo'q</p>`;
+};
+const countBy = (arr, f) => Object.entries(arr.reduce((o, x) => ((o[f(x)] = (o[f(x)] || 0) + 1), o), {})).sort((a, b) => b[1] - a[1]);
+function renderReport() {
+  const box = $("#igReport");
+  if (!box) return;
+  const cs = convosAll;
+  const ph = cs.filter((c) => c.phone);
+  const hits = rules.reduce((n, r) => n + (Number(r.hits) || 0), 0);
+  const today = dayOf(Date.now());
+  const wk = Date.now() - 7 * 864e5;
+  const conv = cs.length ? Math.round((ph.length / cs.length) * 100) : 0;
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = dayOf(Date.now() - i * 864e5);
+    days.push([d.slice(8) + "." + d.slice(5, 7), ph.filter((c) => dayOf(c.lastAt) === d).length]);
+  }
+  const VIA = { komment: "💬 Izohdan", direct: "✉️ Direct'dan", menyu: "📋 Menyudan" };
+  box.innerHTML = `
+    <div class="rep-kpis">
+      <div class="rep-kpi"><b>${hits}</b><small>qoidalar ishladi</small></div>
+      <div class="rep-kpi"><b>${cs.length}</b><small>suhbat</small></div>
+      <div class="rep-kpi"><b>${ph.length}</b><small>raqam olindi</small></div>
+      <div class="rep-kpi"><b>${conv}%</b><small>konversiya</small></div>
+      <div class="rep-kpi"><b>${ph.filter((c) => dayOf(c.lastAt) === today).length}</b><small>bugun raqam</small></div>
+      <div class="rep-kpi"><b>${ph.filter((c) => Number(c.lastAt) >= wk).length}</b><small>7 kunda raqam</small></div>
+    </div>
+    <h3 class="rep-h">📅 Raqamlar — oxirgi 7 kun</h3>${bars(days)}
+    <h3 class="rep-h">🏆 Eng ko'p ishlagan qoidalar</h3>${bars(rules.filter((r) => Number(r.hits)).sort((a, b) => b.hits - a.hits).slice(0, 7).map((r) => [r.product || kwList(r).slice(0, 2).join(", ") || "har qanday izoh", Number(r.hits)]), " marta")}
+    <h3 class="rep-h">🛏 Raqamlar mahsulot bo'yicha</h3>${bars(countBy(ph, (c) => c.product || "noma'lum").slice(0, 7))}
+    <h3 class="rep-h">📥 Mijoz qayerdan keldi</h3>${bars(countBy(cs, (c) => VIA[c.via] || "boshqa"))}`;
+  $("#repNote").textContent = `· so'nggi ${cs.length} ta suhbat bo'yicha`;
+}
+
+let phQ = "";
+function renderPhones() {
+  const box = $("#igPhones");
+  if (!box) return;
+  const q = phQ.toLowerCase();
+  const list = convosAll.filter((c) => c.phone).filter((c) => !q || `${c.phone} ${c.username || ""} ${c.product || ""}`.toLowerCase().includes(q));
+  $("#phCount").textContent = `· ${convosAll.filter((c) => c.phone).length} ta`;
+  box.innerHTML = list.length
+    ? list
+        .map(
+          (c) => `<div class="ph-row"><div><b>${c.username ? "@" + esc(c.username) : "Mijoz"}</b>${c.product ? ` <span class="pill type">${esc(c.product)}</span>` : ""}<br><small>${esc(clipTxt(c.lastText || "", 80))}</small></div>
+          <div style="text-align:right"><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a><br><small>${when(c.lastAt)}</small></div></div>`
+        )
+        .join("")
+    : `<p class="muted small">${q ? "Topilmadi" : "Hali raqam yo'q"}</p>`;
+}
+const clipTxt = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
 
 const STEP = { ask_phone: ["raqam kutilmoqda", "today"], done: ["raqam olindi", "ok"] };
 function renderConvos(list) {
@@ -342,6 +429,26 @@ function bind() {
     toast("Saqlandi");
   });
   $("#igRuleForm").addEventListener("reset", (e) => setTimeout(() => ((e.target.id.value = ""), setPreview("", true), picker.reset())));
+
+  // yon menyu
+  $("#igxNav").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sec]");
+    if (b) showSec(b.dataset.sec);
+  });
+  showSec(sec);
+  $("#phSearch").addEventListener("input", (e) => {
+    phQ = e.target.value.trim();
+    renderPhones();
+  });
+  $("#phCopy").addEventListener("click", async () => {
+    const rows = convosAll.filter((c) => c.phone).map((c) => [c.phone, c.username ? "@" + c.username : "", c.product || "", dayOf(c.lastAt)].join("\t"));
+    try {
+      await navigator.clipboard.writeText(rows.join("\n"));
+      toast(`${rows.length} ta raqam nusxalandi — Excel/Sheets'ga qo'ying`);
+    } catch (_) {
+      toast("Nusxalab bo'lmadi", "err");
+    }
+  });
 
   // filtr, qidiruv, yangi qoida
   $("#kwTabs").addEventListener("click", (e) => {
@@ -549,7 +656,16 @@ async function start() {
       },
       fail("#igRules")
     ),
-    onSnapshot(query(collection(db, "igConvos"), orderBy("lastAt", "desc"), limit(150)), (snap) => renderConvos(snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => !c.bot || c.bot === "main").slice(0, 30)), fail("#igConvos")),
+    onSnapshot(
+      query(collection(db, "igConvos"), orderBy("lastAt", "desc"), limit(500)),
+      (snap) => {
+        convosAll = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => !c.bot || c.bot === "main");
+        renderConvos(convosAll.slice(0, 30));
+        renderReport();
+        renderPhones();
+      },
+      fail("#igConvos")
+    ),
     onSnapshot(collection(db, "igBots"), (snap) => renderClients(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), fail("#igClients")),
     onSnapshot(query(collection(db, "igLog"), orderBy("at", "desc"), limit(40)), (snap) => renderLog(snap.docs.map((d) => d.data())), fail("#igLog")),
   ];

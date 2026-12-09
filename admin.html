@@ -7,7 +7,7 @@
   <title>Admin — FURNIPART</title>
   <link rel="icon" href="img/logo.png" />
   <link rel="stylesheet" href="css/style.css" />
-  <link rel="stylesheet" href="css/admin.css?v=9" />
+  <link rel="stylesheet" href="css/admin.css?v=10" />
   <link rel="manifest" href="/manifest-admin.webmanifest" />
   <link rel="apple-touch-icon" href="/img/app-admin-180.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -233,15 +233,28 @@
 
     <!-- Sayt: chat va bildirishnomalar -->
     <div class="tabpane" id="tab-igbot" hidden>
-      <div class="crm-grid sc-grid">
-        <div class="panel">
+      <div class="igx">
+        <nav class="igx-nav" id="igxNav" aria-label="Bot bo'limlari">
+          <button type="button" data-sec="auto"><span class="i">⚡</span><span class="l">Avtomatizatsiyalar</span><span class="s">Avto</span></button>
+          <button type="button" data-sec="kw"><span class="i">🔤</span><span class="l">Kalit so'zlar</span><span class="s">Kalit</span></button>
+          <button type="button" data-sec="hisobot"><span class="i">📊</span><span class="l">Hisobot</span><span class="s">Hisobot</span></button>
+          <button type="button" data-sec="nomer"><span class="i">📞</span><span class="l">Nomerlar</span><span class="s">Nomer</span></button>
+          <button type="button" data-sec="ulanish"><span class="i">🔌</span><span class="l">Instagramga ulanish</span><span class="s">Ulanish</span></button>
+          <button type="button" data-sec="jurnal"><span class="i">📜</span><span class="l">Jurnal</span><span class="s">Jurnal</span></button>
+          <hr />
+          <button type="button" data-sec="ai"><span class="i">🧠</span><span class="l">AI suhbat</span><span class="s">AI</span></button>
+          <button type="button" data-sec="panels"><span class="i">👥</span><span class="l">Bot panellari</span><span class="s">Panel</span></button>
+        </nav>
+        <div class="igx-main">
+          <div class="igx-top"><b id="igxTitle"></b><span class="igx-state"><span id="igState2" class="pill"></span></span></div>
+        <div class="panel" data-sec="ulanish">
           <h2>🤖 Instagram bot <span id="igState" class="pill"></span></h2>
           <label class="switch"><input type="checkbox" id="igEnabled" /> Bot yoqilgan</label>
           <p class="muted small">Izoh yozganga izoh ostida javob beradi, Direct'ga ma'lumot yuborib raqam so'raydi. Raqam kelsa — Lidlar bo'limiga tushadi va operatorga biriktiriladi. Yoqishdan oldin ChatPlace'dagi izoh avtomatlashtirishlarini o'chiring, aks holda mijozga ikki marta yoziladi.</p>
           <div id="igStatus" class="small muted">Ulanish holatini ko'rish uchun tugmani bosing.</div>
           <div class="btn-row"><button type="button" class="btn btn-line btn-sm" id="igCheck">🔄 Ulanishni tekshirish</button></div>
         </div>
-        <div class="panel">
+        <div class="panel" data-sec="ulanish">
           <h2>🔑 Meta bilan ulash</h2>
           <p class="small">Callback URL: <code>https://furnipart-shop.vercel.app/api/ig</code></p>
           <p class="small">Verify token: <code id="igVerify">…</code></p>
@@ -254,8 +267,8 @@
             <button class="btn btn-line btn-sm" type="submit">Saqlash</button>
           </form>
         </div>
-        <div class="panel">
-          <h2>🔤 Kalit so'zlar</h2>
+        <div class="panel" data-sec="auto kw">
+          <h2 id="kwHead">🔤 Kalit so'zlar</h2>
           <p class="muted small">Izoh yoki Direct'da shu so'zlardan biri bo'lsa, bot javob beradi. Bir nechta so'zni vergul bilan yozing. <b>*</b> — har qanday izoh.</p>
           <div class="kw-bar">
             <div class="kw-tabs" id="kwTabs" role="tablist"></div>
@@ -294,8 +307,8 @@
           </form>
           </div>
         </div>
-        <div class="panel" id="igAiBox"></div>
-        <div class="panel">
+        <div class="panel" id="igAiBox" data-sec="ai"></div>
+        <div class="panel" data-sec="auto">
           <h2>📋 Direct menyusi <small class="muted" id="iceState"></small></h2>
           <p class="small muted">Mijoz sizga birinchi marta Direct ochganda xabar maydoni ustida 4 tagacha tayyor tugma chiqadi (telefonda). Bosilsa — bog'langan kalit so'z qoidasining kartasi va xabari, yoki pastdagi javob boradi, keyin bot raqam so'raydi.</p>
           <form id="iceForm" class="pform"><div id="iceRows"></div>
@@ -305,7 +318,7 @@
             </div>
           </form>
         </div>
-        <div class="panel">
+        <div class="panel" data-sec="auto">
           <h2>✍️ Bot matnlari</h2>
           <form id="igTextForm" class="pform">
             <label>Izoh ostiga javoblar (har qatorga bittasi; hammasi bir martadan ishlatilmaguncha takrorlanmaydi)<textarea name="commentReplies" rows="10"></textarea><small class="muted" id="igReplyCount"></small></label>
@@ -319,7 +332,7 @@
             <button class="btn btn-dark" type="submit">Saqlash</button>
           </form>
         </div>
-        <div class="panel">
+        <div class="panel" data-sec="panels">
           <h2>👥 Bot panellari <small class="muted" id="igClientCount"></small></h2>
           <p class="muted small">Boshqa Instagram akkauntlar uchun <b>alohida bot paneli</b>. Har biriga login va parol berasiz — egasi <b>furnipart-shop.vercel.app/igbot</b> ga kiradi, "Instagram akkauntni ulash" tugmasi bilan o'z akkauntini ulaydi va botini o'zi boshqaradi. Uning lidlari faqat o'z panelida ko'rinadi.</p>
           <div id="igClients" class="ig-list"></div>
@@ -333,13 +346,23 @@
             <button class="btn btn-yellow" type="submit">Panel ochish</button>
           </form>
         </div>
-        <div class="panel">
+        <div class="panel" data-sec="hisobot">
+          <h2>📊 Hisobot <small class="muted" id="repNote"></small></h2>
+          <div id="igReport"></div>
+        </div>
+        <div class="panel" data-sec="nomer">
+          <h2>📞 Nomerlar <small class="muted" id="phCount"></small></h2>
+          <div class="kw-tools"><input type="search" id="phSearch" placeholder="🔍 Raqam, nik yoki mahsulot" autocomplete="off" /><button type="button" class="btn btn-line btn-sm" id="phCopy">📋 Nusxa olish</button></div>
+          <div id="igPhones" class="ig-list"></div>
+        </div>
+        <div class="panel" data-sec="nomer">
           <h2>💬 So'nggi suhbatlar</h2>
           <div id="igConvos" class="ig-list"></div>
         </div>
-        <div class="panel">
+        <div class="panel" data-sec="jurnal">
           <h2>📜 Jurnal</h2>
           <div id="igLog" class="ig-list"></div>
+        </div>
         </div>
       </div>
     </div>
@@ -660,7 +683,7 @@
   <script type="module" src="js/admin.js?v=11"></script>
   <script type="module" src="js/crm.js?v=41"></script>
   <script type="module" src="js/sitechat-admin.js?v=2"></script>
-  <script type="module" src="js/igbot-admin.js?v=19"></script>
+  <script type="module" src="js/igbot-admin.js?v=20"></script>
   <script type="module" src="js/operators-admin.js?v=7"></script>
   <script type="module" src="js/delivery-report.js?v=3"></script>
   <script type="module" src="js/matras-report.js?v=1"></script>
