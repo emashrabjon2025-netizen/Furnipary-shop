@@ -3,7 +3,7 @@
 // qoidalar igRules (bot == uid), lidlar igLeads (bot == uid), jurnal igBotLogs/<uid>.
 import { db, auth, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, query, where, onSnapshot, serverTimestamp, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "./firebase.js";
 import { toast, compressImage } from "./util.js";
-import { mountAi } from "./igbot-ai.js?v=6";
+import { mountAi } from "./igbot-ai.js?v=7";
 import { postPicker, postBadge } from "./igbot-post.js";
 
 // Meta ilovasi (FURNIPARTavtobot) va "Unified login" konfiguratsiyasi

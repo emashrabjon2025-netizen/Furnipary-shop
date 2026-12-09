@@ -52,7 +52,8 @@ QO'SHIMCHA:
   furnipart: `KIM BIZ:
 - FURNIPART premium — mebel furnitura va matraslar do'koni, Marg'ilon.
 - Manzil: Farg'ona viloyati, Marg'ilon shahri, Marg'ilon sitiy ro'parasida (Marg'ilon aylanmasi, Sto Tex yonida).
-- Telefon: +998 91 125 90 00. O'zbekiston bo'ylab dastavka bor.
+- Telefon: +998 91 125 90 00.
+- DASTAVKA: Farg'ona vodiysi bo'ylab (Farg'ona, Marg'ilon, Andijon, Namangan) dastavka bepul. Lekin shoshilinch (srochniy) alohida mashina bilan olib bormaymiz: masalan Andijonga buyurtma o'sha tomonga boradigan boshqa mijozlarning buyurtmalari bilan birga olib boriladi, aniq kunini menejer aytadi. Mijoz 'bugun kerak', 'tez olib kelasizlarmi' desa — buni ochiq ayt, va'da berma. Boshqa viloyatlarga O'zbekiston bo'ylab dastavka bor, shartini menejer aniqlab aytadi.
 
 MAHSULOTLAR VA KAFOLAT:
 - Matraslar: 5 yil kafolat, buyurtma asosida ham tayyorlaymiz.

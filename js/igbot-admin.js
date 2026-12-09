@@ -1,7 +1,7 @@
 // Admin: 🤖 Instagram bot (izoh → Direct → raqam → CRM). Server qismi: api/ig.js
 import { ADMIN_UIDS } from "./config.js";
 import { toast, compressImage } from "./util.js";
-import { mountAi } from "./igbot-ai.js?v=6";
+import { mountAi } from "./igbot-ai.js?v=7";
 import { postPicker, postBadge } from "./igbot-post.js";
 import { firebaseConfig } from "./config.js";
 import { db, auth, collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp, onAuthStateChanged } from "./firebase.js";
@@ -55,6 +55,7 @@ const SAMPLES = [
 ];
 
 let S = { ...DEFAULTS };
+const DLV_LINE = "DASTAVKA: Farg'ona vodiysi bo'ylab (Farg'ona, Marg'ilon, Andijon, Namangan) dastavka bepul. Lekin shoshilinch (srochniy) alohida mashina bilan olib bormaymiz: masalan Andijonga buyurtma o'sha tomonga boradigan boshqa mijozlarning buyurtmalari bilan birga olib boriladi, aniq kunini menejer aytadi. Mijoz 'bugun kerak', 'tez olib kelasizlarmi' desa — buni ochiq ayt, va'da berma. Boshqa viloyatlarga O'zbekiston bo'ylab dastavka bor, shartini menejer aniqlab aytadi.";
 
 // 📋 Direct menyusi — FURNIPART asosiy mahsulotlari (qoida topilsa unga bog'lanadi, bo'lmasa o'z javobi)
 const ICE_DEFAULTS = [
@@ -652,6 +653,12 @@ async function start() {
     const upd = {};
     if (cur.askPhone === "Ma'lumotni sizga yuborishimiz uchun raqamingizni tashlab bering") upd.askPhone = DEFAULTS.askPhone;
     if (["Raqamingizni yozib yuboring, masalan 90 123 45 67", "To'liq ma'lumot berishimiz uchun telefon raqamingizni yozib qoldiring, masalan 90 123 45 67. Yoki o'zingiz +998 91 125 90 00 raqamiga qo'ng'iroq qilishingiz mumkin"].includes(cur.askAgain)) upd.askAgain = DEFAULTS.askAgain;
+    // 🚚 Dastavka qoidasi (2026-12-10): Vodiy bepul, lekin shoshilinch emas — yo'nalish bo'yicha birga olib boriladi
+    if (!cur.kbDelivery2) {
+      const kb = String(cur.aiPrompt || "").trim();
+      if (!/srochniy|shoshilinch/i.test(kb)) upd.aiPrompt = (kb ? kb + "\n\n" : "") + DLV_LINE;
+      upd.kbDelivery2 = true;
+    }
     if (Object.keys(upd).length) await saveS(upd);
   } catch (e) {
     console.error(e);
