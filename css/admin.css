@@ -412,3 +412,14 @@ button.pill { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-w
 .ph-row b { overflow-wrap: anywhere; }
 .ph-row a { font-weight: 700; white-space: nowrap; }
 .ph-row small { color: #777; }
+
+/* ❓ Savollar */
+.igx-badge { display: inline-block; min-width: 20px; padding: 1px 6px; margin-left: 4px; border-radius: 99px; background: #e5484d; color: #fff; font-size: 12px; font-style: normal; text-align: center; }
+.q-list { display: flex; flex-direction: column; gap: 10px; }
+.q-card { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+.q-card.new { border-color: #f5c518; background: #fffdf3; }
+.q-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: #777; }
+.q-q { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.q-a { font-size: 14.5px; color: #333; white-space: pre-wrap; overflow-wrap: anywhere; }
+.q-card textarea { width: 100%; font-size: 16px; }
+.q-opts { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; }

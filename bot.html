@@ -7,7 +7,7 @@
   <title>Instagram bot — FURNIPART</title>
   <link rel="icon" href="img/logo.png" />
   <link rel="stylesheet" href="css/style.css" />
-  <link rel="stylesheet" href="css/admin.css?v=11" />
+  <link rel="stylesheet" href="css/admin.css?v=12" />
   <link rel="apple-touch-icon" href="/img/app-admin-180.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -47,6 +47,7 @@
           <div class="igx-nav-head"><b>Bo'limlar</b><button type="button" class="igx-x" id="igxClose" aria-label="Yopish">✕</button></div>
           <button type="button" data-sec="auto"><span class="i">⚡</span><span class="l">Avtomatizatsiyalar</span><span class="s">Avto</span></button>
           <button type="button" data-sec="kw"><span class="i">🔤</span><span class="l">Kalit so'zlar</span><span class="s">Kalit</span></button>
+          <button type="button" data-sec="savol"><span class="i">❓</span><span class="l">Savollar <em class="igx-badge" id="qBadge" hidden></em></span><span class="s">Savol</span></button>
           <button type="button" data-sec="hisobot"><span class="i">📊</span><span class="l">Hisobot</span><span class="s">Hisobot</span></button>
           <button type="button" data-sec="nomer"><span class="i">📞</span><span class="l">Nomerlar</span><span class="s">Nomer</span></button>
           <button type="button" data-sec="ulanish"><span class="i">🔌</span><span class="l">Instagramga ulanish</span><span class="s">Ulanish</span></button>
@@ -157,6 +158,21 @@
             <button class="btn btn-yellow" type="submit">Panel ochish</button>
           </form>
         </div>
+        <div class="panel" data-sec="savol">
+          <h2>❓ Javobsiz savollar <small class="muted" id="qNewCount"></small></h2>
+          <p class="muted small">Bot javobini bilmagan savollar shu yerga tushadi (mijozga «menejerimiz hozir javob yozadi» deydi). Javob yozing — mijozga Direct'da boradi va <b>shablon</b> bo'lib saqlanadi: keyingi safar shunga o'xshash savolga bot o'zi shu javobni beradi. <i>AI suhbat yoqilgan bo'lishi kerak.</i></p>
+          <div id="qNew" class="q-list"></div>
+        </div>
+        <div class="panel" data-sec="savol">
+          <h2>📚 Shablon javoblar <small class="muted" id="qFaqCount"></small></h2>
+          <div class="kw-tools"><input type="search" id="qSearch" placeholder="🔍 Savol yoki javob bo'yicha qidirish" autocomplete="off" /><button type="button" class="btn btn-yellow btn-sm" id="qAddBtn">➕ Savol-javob qo'shish</button></div>
+          <form id="qAddForm" class="pform q-card" hidden>
+            <label>Savol (mijoz qanday so'raydi)<input name="q" maxlength="500" placeholder="Paqirning razmeri qanaqa?" required /></label>
+            <label>Javob<textarea name="answer" rows="3" maxlength="1500" required placeholder="Paqir 60 sm shkafga mos, eni 54 sm…"></textarea></label>
+            <div class="btn-row"><button class="btn btn-dark btn-sm" type="submit">Saqlash</button><button class="btn btn-line btn-sm" type="button" id="qAddCancel">Bekor qilish</button></div>
+          </form>
+          <div id="qFaq" class="q-list"></div>
+        </div>
         <div class="panel" data-sec="hisobot">
           <h2>📊 Hisobot <small class="muted" id="repNote"></small></h2>
           <div id="igReport"></div>
@@ -202,6 +218,6 @@
       if (u && !ok) $("#loginMsg").textContent = "Bu akkaunt admin emas.";
     });
   </script>
-  <script type="module" src="js/igbot-admin.js?v=24"></script>
+  <script type="module" src="js/igbot-admin.js?v=25"></script>
 </body>
 </html>

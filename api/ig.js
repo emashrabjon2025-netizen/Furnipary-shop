@@ -382,6 +382,23 @@ async function loadCatalog(bot) {
   return v;
 }
 const aiOn = (S) => !!(S.aiOn && hasAi());
+// ❓ Savollar: bot bilmagan savollar va menejer javoblari (shablon) — igQuestions
+const faqCache = {};
+async function loadFaq(bot) {
+  const c = faqCache[bot];
+  if (c && Date.now() - c.at < 120000) return c.v;
+  const v = (await findBy("igQuestions", "bot", bot).catch(() => []))
+    .filter((x) => x.answer && x.faq !== false)
+    .map((x) => ({ q: x.q, a: x.answer }));
+  faqCache[bot] = { at: Date.now(), v };
+  return v;
+}
+async function addQuestion(bot, sid, uname, text, why) {
+  const open = (await findBy("igQuestions", "sid", sid).catch(() => [])).find((x) => x.bot === bot && x.status === "new" && x.q === clip(text, 500));
+  if (open) return;
+  await create("igQuestions", { bot, sid, username: uname || "", q: clip(text, 500), why, status: "new", answer: "", faq: true, at: Date.now() });
+}
+
 const HUMAN_PAUSE = 6 * 3600 * 1000; // egasi o'zi yozsa — AI 6 soat jim turadi
 const addHist = (convo, r, t) => [...((convo && convo.hist) || []), { r, t: clip(t, 600), at: Date.now() }].slice(-16);
 
@@ -403,7 +420,7 @@ async function aiAnswer(igId, sid, text, convo, S, token, rules) {
   if (rule && rule.img && rule.id && convo.ruleId !== rule.id) await sendMsg(igId, { id: sid }, card(rule, false), token).catch(() => {});
   let out;
   try {
-    out = await chatReply({ S, convo, text, context: rule ? [rule.product, rule.dm].filter(Boolean).join(": ") : "", catalog: await loadCatalog(bot), photos: await loadPhotos(bot), docs: await loadDocs(bot) });
+    out = await chatReply({ S, convo, text, context: rule ? [rule.product, rule.dm].filter(Boolean).join(": ") : "", catalog: await loadCatalog(bot), photos: await loadPhotos(bot), docs: await loadDocs(bot), faq: await loadFaq(bot) });
   } catch (e) {
     await log("xato", "AI: " + e.message, bot);
     out = null;
@@ -432,8 +449,9 @@ async function aiAnswer(igId, sid, text, convo, S, token, rules) {
     lastText: clip(text, 300),
     lastAt: Date.now(),
   });
+  if (out.handoff) await addQuestion(bot, sid, uname, text, out.unknown ? "bilmadi" : "operator").catch((e) => log("xato", "Savol saqlanmadi: " + e.message, bot));
   if (out.handoff) {
-    const msg = `🙋 <b>@${esc(S.account || "")}</b>: mijoz ${esc(uname ? "@" + uname : "")} operator so'rayapti\n💬 ${esc(clip(text, 200))}`;
+    const msg = `${out.unknown ? "❓" : "🙋"} <b>@${esc(S.account || "")}</b>: ${esc(uname ? "@" + uname : "mijoz")} ${out.unknown ? "savol berdi, bot bilmadi — /bot → Savollar" : "operator so'rayapti"}\n💬 ${esc(clip(text, 200))}`;
     if (bot === "main") await tg(msg).catch(() => {});
   }
   return log(out.handoff ? "operator" : "ai", `@${uname || sid}: "${clip(text, 80)}" → ${out.photo ? "🖼 " + out.photo.id + " + " : ""}${clip(out.reply, 120)}${out.handoff ? " · 🙋 operator kerak" : ""}`, bot);
@@ -548,6 +566,46 @@ async function onComment(igId, v, S, token, rules) {
   });
   if (rule.id) await patch("igRules", rule.id, { hits: fs.increment(1) }).catch(() => {});
   await log(errs.length ? "xato" : "komment", `@${from.username || "?"}: "${text}" → ${rule.product || "umumiy"}${postsOf(rule).length ? " [📌 post]" : ""}${sent ? (viaCard ? ", rasmli karta yuborildi" : ", Direct yuborildi") : ""}${errs.length ? " · " + errs.join(" · ") : ""}`, bot);
+}
+
+// Menejer savolga javob berdi: shablon sifatida saqlanadi, xohlasa mijozga Direct'da yuboriladi
+async function qAction(bot, x, res) {
+  if (x.action === "qAdd") {
+    const q = clip(x.q, 500), a = clip(x.answer, 1500);
+    if (!q || !a) return res.status(400).json({ ok: false, reason: "savol va javobni yozing" });
+    await create("igQuestions", { bot, sid: "", username: "", q, answer: a, status: "answered", faq: true, at: Date.now(), answeredAt: Date.now(), manual: true });
+    delete faqCache[bot];
+    return res.status(200).json({ ok: true });
+  }
+  const d = await getOne("igQuestions", String(x.id || ""));
+  if (!d || d.bot !== bot) return res.status(404).json({ ok: false, reason: "savol topilmadi" });
+  if (x.action === "qDel") {
+    const { del } = require("./_crm");
+    await del("igQuestions", d.id);
+    delete faqCache[bot];
+    return res.status(200).json({ ok: true });
+  }
+  const answer = clip(x.answer, 1500);
+  if (!answer) return res.status(400).json({ ok: false, reason: "javobni yozing" });
+  let sent = "";
+  if (x.send && d.sid) {
+    try {
+      const token = await getToken(bot);
+      const t = (await getOne("crmSettings", docOf("igtoken", bot))) || {};
+      const igId = t.userId || (await whichAccount(token)).id;
+      await sendDm(igId, d.sid, answer, token);
+      const ck = convoKey(bot, d.sid);
+      const convo = (await getOne("igConvos", ck)) || {};
+      await put("igConvos", ck, { bot, hist: addHist(convo, "b", answer), handoffAt: 0, lastAt: Date.now() });
+      sent = "ok";
+    } catch (e) {
+      sent = e.message;
+    }
+  }
+  await patch("igQuestions", d.id, { q: clip(x.q || d.q, 500), answer, status: "answered", faq: x.faq !== false, answeredAt: Date.now() });
+  delete faqCache[bot];
+  await log("sozlama", `❓ Savolga javob: "${clip(d.q, 60)}"${sent === "ok" ? " → mijozga yuborildi" : sent ? " · yuborilmadi: " + sent : ""}`, bot).catch(() => {});
+  return res.status(200).json({ ok: true, sent });
 }
 
 // ---------- Direct menyusi (Ice breakers) ----------
@@ -806,7 +864,7 @@ async function aiTest(bot, x, res) {
   const S = { ...(await settings(bot)), ...(x.prompt !== undefined ? { aiPrompt: String(x.prompt || "") } : {}), ...(x.sales !== undefined ? { aiSales: String(x.sales || "") } : {}) };
   const hist = (Array.isArray(x.hist) ? x.hist : []).slice(-12).map((h) => ({ r: h.r === "b" ? "b" : "u", t: clip(h.t, 600), ask: !!h.asked }));
   try {
-    const out = await chatReply({ S, convo: { hist, aiAsks: Number(x.asks) || 0 }, text: clip(x.text, 600), catalog: await loadCatalog(bot), photos: await loadPhotos(bot), docs: await loadDocs(bot) });
+    const out = await chatReply({ S, convo: { hist, aiAsks: Number(x.asks) || 0 }, text: clip(x.text, 600), catalog: await loadCatalog(bot), photos: await loadPhotos(bot), docs: await loadDocs(bot), faq: await loadFaq(bot) });
     return res.status(200).json({ ok: true, ...out });
   } catch (e) {
     return res.status(200).json({ ok: false, reason: e.message });
@@ -850,6 +908,7 @@ async function adminAction(a, res) {
     return res.status(200).json({ ok: true, username: me.username, subscribe: sub });
   }
 
+  if (/^q(Answer|Add|Del)$/.test(a.action || "")) return qAction(bot, a, res);
   if (a.action === "ice") {
     try {
       const n = await pushIce(bot);
@@ -1042,6 +1101,7 @@ async function clientAction(c, res) {
     return res.status(200).json({ ok: true, username: acc.username, subscribe: sub, callback: `${SITE}/api/ig?bot=${uid}`, verifyToken });
   }
 
+  if (/^q(Answer|Add|Del)$/.test(c.action || "")) return qAction(uid, c, res);
   if (c.action === "ice") {
     try {
       const n = await pushIce(uid);

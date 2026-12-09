@@ -126,12 +126,16 @@ const SALES_DEFAULT = `1. Salom va iliqlik: birinchi javobda qisqa, samimiy salo
 
 // Instagram Direct uchun suhbat javobi
 // S: bot sozlamalari (aiPrompt — bilimlar, account), convo: igConvos hujjati, text: mijoz xabari
-async function chatReply({ S, convo = {}, text, context = "", catalog = null, photos = [], docs = null }) {
+async function chatReply({ S, convo = {}, text, context = "", catalog = null, photos = [], docs = null, faq = [] }) {
   const lastUser = (convo.hist || []).filter((h) => h.r === "u").slice(-2).map((h) => h.t).join(" ");
   let found = catalog ? pickCatalog(catalog.rows, text) : [];
   if (catalog && found.length < 8) found = [...new Set([...found, ...pickCatalog(catalog.rows, lastUser + " " + text + " " + context, 40 - found.length)])];
   let tech = docs && docs.length ? pickCatalog(docs, text + " " + context, 4) : [];
   if (docs && docs.length && tech.length < 2) tech = [...new Set([...tech, ...pickCatalog(docs, lastUser + " " + text + " " + context, 4 - tech.length)])];
+  // Menejer javob bergan savollar (❓ Savollar bo'limi) — mosini topib, shu mazmunda javob beramiz
+  const faqRows = (faq || []).filter((x) => x && x.q && x.a).map((x) => `SAVOL: ${x.q} ¦ JAVOB: ${x.a}`);
+  let faqHit = faqRows.length ? pickCatalog(faqRows, text, 5) : [];
+  if (faqRows.length && faqHit.length < 2) faqHit = [...new Set([...faqHit, ...pickCatalog(faqRows, lastUser + " " + text + " " + context, 5 - faqHit.length)])];
   const asks = Number(convo.aiAsks) || 0;
   const maxAsks = 2;
   const phoneKnown = !!convo.phone;
@@ -148,23 +152,26 @@ QOIDALAR:
 - Mijoz aniq sotib olmoqchi / buyurtma bermoqchi / hisob-kitob yoki yetkazishni so'rasa — "buy": true qil.
 - Shikoyat, qaytarish, murakkab texnik savol, yoki mijoz "odam bilan gaplashmoqchiman" desa — handoff: true qil va "operatorimiz hozir javob beradi" mazmunida yoz.
 - Mavzudan tashqari gaplarga muloyim, qisqa javob berib, mahsulotga qaytar.
+- Mijoz savoliga javob BILIMLARDA ham, MENEJER JAVOBLARIDA ham, prays-listda ham yo'q bo'lsa (masalan aniq o'lcham, rang, model, mavjudlik so'ralgan) — taxmin qilma: "unknown": true qil va javobga faqat "Bu savolingizga menejerimiz hozir javob yozadi" mazmunida qisqa yoz.
 
 SOTUV USLUBI — sen tajribali, professional sotuvchisan:
 ${String(S.aiSales || "").trim() || SALES_DEFAULT}
 
 BILIMLAR:
 ${String(S.aiPrompt || "").trim() || "(bilimlar kiritilmagan — faqat umumiy muloyim javob ber va raqam so'ra)"}
+${faqHit.length ? `\nMENEJER JAVOBLARI (oldin berilgan savollarga do'kon menejeri yozgan javoblar — mijoz shunga o'xshash so'rasa, AYNAN SHU MAZMUNDA javob ber, o'zgartirma):\n${faqHit.join("\n")}\n` : ""}
 ${catalog ? `\nPRAYS-LIST (${catalog.note || "narxlar"}) — mijoz savoliga mos qatorlar (guruh ¦ artikul ¦ nomi ¦ narx):\n${found.length ? found.join("\n") : "(mos qator topilmadi — mahsulotni aniqroq so'ra yoki raqam so'ra)"}\nNarx aytganda: prays-listdagi narxni valyutasi bilan ayt, bir nechta variant bo'lsa 2–3 tasini qisqa ayt yoki o'lchamini so'ra. Ro'yxatda yo'q narxni to'qima.\n` : ""}${context ? "\nSHU MIJOZ QIZIQQAN MAHSULOT HAQIDA YUBORILGAN MA'LUMOT:\n" + context : ""}
 
 ${tech.length ? `\nTEXNIK MA'LUMOT (Blum katalogidan, ruscha — mijozga o'z tilida, sodda qilib tushuntir; artikul, o'lcham, og'irlik, ranglar shu yerdan):\n${tech.join("\n")}\n` : ""}${photos.length ? `\nRASMLAR (mijozga yubora olasan — "photo" maydoniga id yoz):\n${photos.map((p) => `${p.id}: ${p.name}`).join("\n")}\nMijoz rasm so'rasa yoki mahsulotni birinchi marta tanishtirayotgan bo'lsang — mos rasm id sini "photo" ga yoz (bitta). Mos rasm bo'lmasa photo: "" va "bu mahsulot rasmini menejer yuboradi" de. Hech qachon "rasm yubora olmayman" dema.\n` : "\nRasmlar kutubxonasi bo'sh: mijoz rasm so'rasa, \"rasmini menejerimiz yuboradi\" de.\n"}
-JAVOB FORMATI (faqat JSON): {"reply":"mijozga yuboriladigan matn","photo":"rasm id yoki bo'sh","buy":true|false,"handoff":true|false}`;
+JAVOB FORMATI (faqat JSON): {"reply":"mijozga yuboriladigan matn","photo":"rasm id yoki bo'sh","buy":true|false,"handoff":true|false,"unknown":true|false}`;
 
   const history = (convo.hist || []).slice(-12).map((h) => ({ role: h.r === "u" ? "user" : "model", parts: [{ text: String(h.t || "") }] }));
   // Gemini tarix model xabari bilan boshlanmasligi kerak
   while (history.length && history[0].role !== "user") history.shift();
   const { data, model } = await gemini([{ text }], { system, json: true, temperature: 0.5, history });
   let reply = String((data && data.reply) || "").trim().slice(0, 900);
-  const handoff = !!(data && data.handoff);
+  const unknown = !!(data && data.unknown);
+  const handoff = !!(data && data.handoff) || unknown;
   // Raqam so'rashni TIZIM boshqaradi: jami 2 martadan oshmaydi, ketma-ket so'ralmaydi,
   // birinchi javobda faqat mijoz sotib olmoqchi bo'lsa; aks holda kamida 2 ta javobdan keyin.
   const hist = convo.hist || [];
@@ -179,7 +186,7 @@ JAVOB FORMATI (faqat JSON): {"reply":"mijozga yuboriladigan matn","photo":"rasm 
   }
   const pid = String((data && data.photo) || "").trim();
   const photo = photos.find((p) => p.id === pid) || null;
-  return { reply, askedPhone, handoff, buy, photo, model };
+  return { reply, askedPhone, handoff, unknown, buy, photo, model };
 }
 
 module.exports = { gemini, chatReply, hasAi, pickCatalog, fold, SALES_DEFAULT };

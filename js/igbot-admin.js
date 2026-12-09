@@ -210,7 +210,7 @@ function closeRuleForm() {
 }
 
 // ---------- ChatPlace uslubidagi yon menyu ----------
-const SECS = { auto: "⚡ Avtomatizatsiyalar", kw: "🔤 Kalit so'zlar", hisobot: "📊 Hisobot", nomer: "📞 Nomerlar", ulanish: "🔌 Instagramga ulanish", jurnal: "📜 Jurnal", ai: "🧠 AI suhbat", panels: "👥 Bot panellari" };
+const SECS = { auto: "⚡ Avtomatizatsiyalar", kw: "🔤 Kalit so'zlar", savol: "❓ Savollar", hisobot: "📊 Hisobot", nomer: "📞 Nomerlar", ulanish: "🔌 Instagramga ulanish", jurnal: "📜 Jurnal", ai: "🧠 AI suhbat", panels: "👥 Bot panellari" };
 let sec = "auto";
 try {
   sec = SECS[localStorage.getItem("igxSec")] ? localStorage.getItem("igxSec") : "auto";
@@ -231,6 +231,53 @@ function showSec(name) {
     $("#kwNew").textContent = sec === "auto" ? "➕ Post uchun avtomatizatsiya" : "➕ Yangi kalit so'z";
     renderRules();
   }
+}
+
+// ❓ Savollar
+let qs = [];
+let qQ = "";
+function renderQs() {
+  const fresh = qs.filter((q) => q.status === "new").sort((a, b) => (b.at || 0) - (a.at || 0));
+  const faq = qs.filter((q) => q.status === "answered").sort((a, b) => (b.answeredAt || 0) - (a.answeredAt || 0));
+  $("#qBadge").hidden = !fresh.length;
+  $("#qBadge").textContent = fresh.length;
+  $("#qNewCount").textContent = fresh.length ? `· ${fresh.length} ta` : "";
+  $("#qFaqCount").textContent = `· ${faq.length} ta`;
+  const box = $("#qNew");
+  if (!(document.activeElement && box.contains(document.activeElement)))
+    box.innerHTML = fresh.length
+      ? fresh
+          .map(
+            (q) => `<form class="q-card new" data-q="${esc(q.id)}">
+        <div class="q-meta"><span>${q.username ? "@" + esc(q.username) : "Mijoz"} · ${q.why === "operator" ? "🙋 operator so'radi" : "🤖 bot bilmadi"}</span><span>${when(q.at)}</span></div>
+        <div class="q-q">«${esc(q.q)}»</div>
+        <textarea name="answer" rows="3" maxlength="1500" placeholder="Javobingiz…"></textarea>
+        <div class="q-opts">
+          <label class="switch small"><input type="checkbox" name="send" ${q.sid ? "checked" : "disabled"}> Mijozga Direct'da yuborish</label>
+          <label class="switch small"><input type="checkbox" name="faq" ${q.why === "operator" ? "" : "checked"}> Shablon sifatida saqlash</label>
+        </div>
+        <div class="btn-row"><button class="btn btn-dark btn-sm" type="submit">✅ Javob berish</button><button class="btn btn-line btn-sm" type="button" data-q-del="${esc(q.id)}">🗑</button></div>
+      </form>`
+          )
+          .join("")
+      : `<div class="kw-empty">Javobsiz savol yo'q 👍</div>`;
+  const ql = qQ.toLowerCase();
+  const list = faq.filter((q) => !ql || `${q.q} ${q.answer}`.toLowerCase().includes(ql));
+  const fb = $("#qFaq");
+  if (!(document.activeElement && fb.contains(document.activeElement)))
+    fb.innerHTML = list.length
+      ? list
+          .map(
+            (q) => `<form class="q-card" data-q="${esc(q.id)}" data-faq="1">
+        <div class="q-meta"><span>${q.manual ? "✍️ qo'lda qo'shilgan" : q.username ? "@" + esc(q.username) : ""}${q.faq === false ? " · shablon emas" : ""}</span><span>${when(q.answeredAt || q.at)}</span></div>
+        <input name="q" class="q-q" value="${esc(q.q)}" maxlength="500" />
+        <textarea name="answer" rows="2" maxlength="1500">${esc(q.answer || "")}</textarea>
+        <div class="q-opts"><label class="switch small"><input type="checkbox" name="faq" ${q.faq === false ? "" : "checked"}> Bot shu javobni ishlatsin</label></div>
+        <div class="btn-row"><button class="btn btn-line btn-sm" type="submit">💾 Saqlash</button><button class="btn btn-line btn-sm" type="button" data-q-del="${esc(q.id)}">🗑</button></div>
+      </form>`
+          )
+          .join("")
+      : `<div class="kw-empty">${ql ? "Topilmadi" : "Hali shablon yo'q — javobsiz savollarga javob bersangiz, shu yerda to'planadi"}</div>`;
 }
 
 let convosAll = [];
@@ -464,6 +511,47 @@ function bind() {
     }
   });
 
+  // ❓ Savollar: javob berish, shablonni tahrirlash, o'chirish, qo'lda qo'shish
+  const qSubmit = async (e) => {
+    const f = e.target.closest("form[data-q]");
+    if (!f) return;
+    e.preventDefault();
+    const answer = f.answer.value.trim();
+    if (!answer) return toast("Javobni yozing", "err");
+    const b = f.querySelector("button[type=submit]");
+    b.disabled = true;
+    const r = await api("qAnswer", { bot: "main", id: f.dataset.q, answer, q: f.q ? f.q.value.trim() : undefined, send: !f.dataset.faq && !!(f.send && f.send.checked), faq: f.faq.checked }).catch((err) => ({ ok: false, reason: err.message }));
+    b.disabled = false;
+    b.blur();
+    if (!r.ok) return toast(r.reason || "Saqlanmadi", "err");
+    toast(r.sent === "ok" ? "✅ Mijozga yuborildi va saqlandi" : r.sent ? "Saqlandi, lekin yuborilmadi: " + r.sent : "✅ Saqlandi");
+  };
+  $("#qNew").addEventListener("submit", qSubmit);
+  $("#qFaq").addEventListener("submit", qSubmit);
+  const qDel = async (e) => {
+    const b = e.target.closest("[data-q-del]");
+    if (!b || !confirm("O'chirilsinmi?")) return;
+    const r = await api("qDel", { bot: "main", id: b.dataset.qDel });
+    if (!r.ok) toast(r.reason || "O'chmadi", "err");
+  };
+  $("#qNew").addEventListener("click", qDel);
+  $("#qFaq").addEventListener("click", qDel);
+  $("#qSearch").addEventListener("input", (e) => {
+    qQ = e.target.value.trim();
+    renderQs();
+  });
+  $("#qAddBtn").addEventListener("click", () => ($("#qAddForm").hidden = false));
+  $("#qAddCancel").addEventListener("click", () => (($("#qAddForm").hidden = true), $("#qAddForm").reset()));
+  $("#qAddForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const r = await api("qAdd", { bot: "main", q: f.q.value.trim(), answer: f.answer.value.trim() });
+    if (!r.ok) return toast(r.reason || "Saqlanmadi", "err");
+    f.reset();
+    f.hidden = true;
+    toast("📚 Shablon qo'shildi");
+  });
+
   // filtr, qidiruv, yangi qoida
   $("#kwTabs").addEventListener("click", (e) => {
     const b = e.target.closest("[data-kw-tab]");
@@ -685,6 +773,14 @@ async function start() {
         renderPhones();
       },
       fail("#igConvos")
+    ),
+    onSnapshot(
+      query(collection(db, "igQuestions"), orderBy("at", "desc"), limit(400)),
+      (snap) => {
+        qs = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((q) => q.bot === "main");
+        renderQs();
+      },
+      () => ($("#qNew").innerHTML = `<p class="danger small">Savollarni o'qib bo'lmadi. Firebase → Firestore → Rules ga yangi <code>firestore.rules</code> ni qo'yib, Publish bosing.</p>`)
     ),
     onSnapshot(collection(db, "igBots"), (snap) => renderClients(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), fail("#igClients")),
     onSnapshot(query(collection(db, "igLog"), orderBy("at", "desc"), limit(40)), (snap) => renderLog(snap.docs.map((d) => d.data())), fail("#igLog")),
