@@ -431,9 +431,22 @@ function bind() {
   $("#igRuleForm").addEventListener("reset", (e) => setTimeout(() => ((e.target.id.value = ""), setPreview("", true), picker.reset())));
 
   // yon menyu
+  // telefonda: ☰ bosilsa menyu yondan suriladi, bo'lim tanlansa yopiladi
+  const igx = $(".igx");
+  const menu = (open) => {
+    igx.classList.toggle("open", open);
+    $("#igxBack").hidden = !open;
+    $("#igxMenu").setAttribute("aria-expanded", String(open));
+  };
+  $("#igxMenu").addEventListener("click", () => menu(true));
+  $("#igxClose").addEventListener("click", () => menu(false));
+  $("#igxBack").addEventListener("click", () => menu(false));
   $("#igxNav").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-sec]");
-    if (b) showSec(b.dataset.sec);
+    const b = e.target.closest("button[data-sec]");
+    if (!b) return;
+    showSec(b.dataset.sec);
+    menu(false);
+    window.scrollTo({ top: 0 });
   });
   showSec(sec);
   $("#phSearch").addEventListener("input", (e) => {

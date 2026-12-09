@@ -7,7 +7,7 @@
   <title>Instagram bot — FURNIPART</title>
   <link rel="icon" href="img/logo.png" />
   <link rel="stylesheet" href="css/style.css" />
-  <link rel="stylesheet" href="css/admin.css?v=10" />
+  <link rel="stylesheet" href="css/admin.css?v=11" />
   <link rel="apple-touch-icon" href="/img/app-admin-180.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -19,10 +19,10 @@
     <div class="wrap topbar-in">
       <a class="brand" href="/admin">
         <img src="img/logo-mark.png" alt="" width="32" height="32" />
-        <span class="brand-text"><span><b>FURNI</b>PART</span><small>Instagram bot · @furnipart.uz</small></span>
+        <span class="brand-text"><span><b>FURNI</b>PART</span><small>Instagram bot</small></span>
       </a>
       <div class="btn-row">
-        <a class="btn btn-sm btn-ghost" href="/admin">← Admin</a>
+        <a class="btn btn-sm btn-ghost igx-hide-m" href="/admin">← Admin</a>
         <button class="btn btn-sm btn-ghost" id="logout" hidden>Chiqish</button>
       </div>
     </div>
@@ -42,7 +42,9 @@
   <section id="appView" class="wrap" hidden>
     <div id="tab-igbot">
       <div class="igx">
+        <div class="igx-back" id="igxBack" hidden></div>
         <nav class="igx-nav" id="igxNav" aria-label="Bot bo'limlari">
+          <div class="igx-nav-head"><b>Bo'limlar</b><button type="button" class="igx-x" id="igxClose" aria-label="Yopish">✕</button></div>
           <button type="button" data-sec="auto"><span class="i">⚡</span><span class="l">Avtomatizatsiyalar</span><span class="s">Avto</span></button>
           <button type="button" data-sec="kw"><span class="i">🔤</span><span class="l">Kalit so'zlar</span><span class="s">Kalit</span></button>
           <button type="button" data-sec="hisobot"><span class="i">📊</span><span class="l">Hisobot</span><span class="s">Hisobot</span></button>
@@ -52,9 +54,10 @@
           <hr />
           <button type="button" data-sec="ai"><span class="i">🧠</span><span class="l">AI suhbat</span><span class="s">AI</span></button>
           <button type="button" data-sec="panels"><span class="i">👥</span><span class="l">Bot panellari</span><span class="s">Panel</span></button>
+          <a class="igx-admin" href="/admin">← Admin panelga qaytish</a>
         </nav>
         <div class="igx-main">
-          <div class="igx-top"><b id="igxTitle"></b><span class="igx-state"><span id="igState2" class="pill"></span></span></div>
+          <div class="igx-top"><button type="button" class="igx-burger" id="igxMenu" aria-label="Bo'limlar menyusi" aria-expanded="false">☰</button><b id="igxTitle"></b><span class="igx-state"><span id="igState2" class="pill"></span></span></div>
         <div class="panel" data-sec="ulanish">
           <h2>🤖 Instagram bot <span id="igState" class="pill"></span></h2>
           <label class="switch"><input type="checkbox" id="igEnabled" /> Bot yoqilgan</label>
@@ -199,6 +202,6 @@
       if (u && !ok) $("#loginMsg").textContent = "Bu akkaunt admin emas.";
     });
   </script>
-  <script type="module" src="js/igbot-admin.js?v=21"></script>
+  <script type="module" src="js/igbot-admin.js?v=22"></script>
 </body>
 </html>
