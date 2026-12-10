@@ -372,14 +372,16 @@
   "slot": "ertalab",
   "date": "2026-12-03",
   "sent_at": "2026-12-03T08:19+05:00",
-  "question": "📏 Bilasizmi, ikki kishilik standart matras o'lchami qancha?"
+  "question": "📏 Bilasizmi, ikki kishilik standart matras o'lchami qancha?",
+  "reported": "2026-12-11T00:04+05:00"
  },
  {
   "message_id": 15370,
   "slot": "kunduz",
   "date": "2026-12-03",
   "sent_at": "2026-12-03T17:25+05:00",
-  "question": "👵 Ota-onangiz qanday matrasda uxlaydilar?"
+  "question": "👵 Ota-onangiz qanday matrasda uxlaydilar?",
+  "reported": "2026-12-11T00:04+05:00"
  },
  {
   "message_id": 15375,
@@ -457,5 +459,12 @@
   "date": "2026-12-10",
   "sent_at": "2026-12-10T05:42+05:00",
   "question": "🛋 Divaningiz qanday ahvolda?"
+ },
+ {
+  "message_id": 15449,
+  "slot": "ertalab",
+  "date": "2026-12-11",
+  "sent_at": "2026-12-11T00:04+05:00",
+  "question": "🔧 Siz yumshoq yopiladigan (dovodchikli) petlyani bilasizmi?"
  }
 ]
