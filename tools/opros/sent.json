@@ -364,7 +364,8 @@
   "slot": "kunduz",
   "date": "2026-12-02",
   "sent_at": "2026-12-02T12:45+05:00",
-  "question": "📅 Yaqin 1 oyda siz uyingiz uchun nima olishni rejalashtiryapsiz?"
+  "question": "📅 Yaqin 1 oyda siz uyingiz uchun nima olishni rejalashtiryapsiz?",
+  "reported": "2026-12-10T05:42+05:00"
  },
  {
   "message_id": 15363,
@@ -449,5 +450,12 @@
   "date": "2026-12-09",
   "sent_at": "2026-12-09T02:50+05:00",
   "question": "🚪 Uyingizdagi shkaf eshiklari osilib yoki qiyshayib qolganmi?"
+ },
+ {
+  "message_id": 15440,
+  "slot": "kunduz",
+  "date": "2026-12-10",
+  "sent_at": "2026-12-10T05:42+05:00",
+  "question": "🛋 Divaningiz qanday ahvolda?"
  }
 ]
