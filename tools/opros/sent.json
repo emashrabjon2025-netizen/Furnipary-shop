@@ -396,7 +396,8 @@
   "slot": "kunduz",
   "date": "2026-12-04",
   "sent_at": "2026-12-04T23:52+05:00",
-  "question": "💰 Sifatli matras uchun qancha sarflashga tayyorsiz?"
+  "question": "💰 Sifatli matras uchun qancha sarflashga tayyorsiz?",
+  "reported": "2026-12-12T01:18+05:00"
  },
  {
   "message_id": 15387,
@@ -474,5 +475,12 @@
   "date": "2026-12-11",
   "sent_at": "2026-12-11T08:09+05:00",
   "question": "🍳 Oshxonangizda joy yetishmaydimi?"
+ },
+ {
+  "message_id": 15458,
+  "slot": "ertalab",
+  "date": "2026-12-12",
+  "sent_at": "2026-12-12T01:18+05:00",
+  "question": "🛏 Sizningcha, qaysi matras umurtqa uchun foydaliroq?"
  }
 ]
