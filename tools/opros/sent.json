@@ -482,5 +482,12 @@
   "date": "2026-12-12",
   "sent_at": "2026-12-12T01:18+05:00",
   "question": "🛏 Sizningcha, qaysi matras umurtqa uchun foydaliroq?"
+ },
+ {
+  "message_id": 15461,
+  "slot": "kunduz",
+  "date": "2026-12-12",
+  "sent_at": "2026-12-12T08:07+05:00",
+  "question": "😴 Yaxshi uxlashingizga nima xalaqit beradi?"
  }
 ]
