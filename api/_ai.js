@@ -189,4 +189,17 @@ JAVOB FORMATI (faqat JSON): {"reply":"mijozga yuboriladigan matn","photo":"rasm 
   return { reply, askedPhone, handoff, unknown, buy, photo, model };
 }
 
-module.exports = { gemini, chatReply, hasAi, pickCatalog, fold, SALES_DEFAULT };
+// Mijoz Direct'da yuborgan rasm/videoni Gemini ko'radi — qisqa o'zbekcha tavsif qaytaradi (yoki null)
+const MEDIA_MAX = 15 * 1024 * 1024; // Gemini inline limiti — undan katta fayl ko'rilmaydi
+async function describeMedia(buf, mime, caption = "") {
+  if (!buf || !buf.length || buf.length > MEDIA_MAX) return null;
+  const prompt =
+    "Bu mijoz Instagram Direct'da yuborgan rasm yoki video. O'zbek tilida 1–2 gapda qisqa tasvirlab ber: " +
+    "nima ko'rsatilgan (mebel, matras, divan, karavot, oshxona, xona, mahsulot turi, rangi, o'lchami, shikastlanish va h.k.). " +
+    "Rasmda yozuv bo'lsa, uni ham yoz. Faqat ko'ringanini ayt, taxmin qilma." +
+    (caption ? ` Mijozning izohi: "${caption}"` : "");
+  const { text } = await gemini([{ inline_data: { mime_type: mime, data: Buffer.from(buf).toString("base64") } }, { text: prompt }], { temperature: 0.2 });
+  return String(text || "").trim() || null;
+}
+
+module.exports = { gemini, chatReply, hasAi, pickCatalog, fold, SALES_DEFAULT, describeMedia };

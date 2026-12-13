@@ -17,7 +17,7 @@
 
 const crypto = require("crypto");
 const { addLead, getOne, put, patch, create, list, findBy, today, esc, tg, clip, fs } = require("./_crm");
-const { chatReply, hasAi } = require("./_ai");
+const { chatReply, hasAi, describeMedia } = require("./_ai");
 
 const API_KEY = "AIzaSyDrbB7ppT6vSccAl1CLMdVhcmzg7Tyj1zU";
 const ADMIN_UID = "B3O0Gn3vA3al6kmBZw5porxAEXC3";
@@ -481,6 +481,34 @@ async function onEcho(m, S) {
   await put("igConvos", ck, { bot: S.bot, ownerAt: Date.now(), hist: msg.text ? addHist(convo, "b", msg.text) : convo.hist || [] });
 }
 
+// Mijoz yuborgan rasm yoki video (Direct attachment) — bot uni ko'rishi uchun
+const MEDIA_MAX = 15 * 1024 * 1024;
+function mediaOf(msg) {
+  const a = (Array.isArray(msg.attachments) ? msg.attachments : []).find((x) => x && (x.type === "image" || x.type === "video") && x.payload && x.payload.url);
+  return a ? { type: a.type, url: String(a.payload.url) } : null;
+}
+async function fetchMedia(media) {
+  const r = await fetch(media.url, { signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error("media " + r.status);
+  if (Number(r.headers.get("content-length") || 0) > MEDIA_MAX) return null;
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (buf.length > MEDIA_MAX) return null;
+  const ct = (r.headers.get("content-type") || "").split(";")[0].trim();
+  const mime = /^(image|video)\//.test(ct) ? ct : media.type === "video" ? "video/mp4" : "image/jpeg";
+  return { buf, mime };
+}
+// Rasm/videoni AI ko'rib, qisqa tavsif qaytaradi; xato bo'lsa ham suhbat to'xtamaydi
+async function describeFor(media, caption, bot) {
+  try {
+    const got = await fetchMedia(media);
+    if (!got) return "fayl juda katta, ko'rib bo'lmadi";
+    return (await describeMedia(got.buf, got.mime, caption)) || "tavsif chiqmadi";
+  } catch (e) {
+    await log("xato", "Media ko'rilmadi: " + e.message, bot);
+    return "ko'rib bo'lmadi";
+  }
+}
+
 async function username(uid, token) {
   try {
     const p = await graph(`${uid}?fields=username,name`, token);
@@ -704,7 +732,8 @@ async function onMessage(igId, m, S, token, rules) {
   }
 
   const text = msg.text || "";
-  if (!text) return;
+  const media = mediaOf(msg);
+  if (!text && !media) return;
   if (msg.mid && (await seen(bot + ":m" + msg.mid))) return;
 
   const ck = convoKey(bot, sid);
@@ -737,6 +766,18 @@ async function onMessage(igId, m, S, token, rules) {
     await put("igConvos", ck, { bot, username: uname, phone, step: "done", leadId: r.id || "", lastText: clip(text, 300), lastAt: Date.now() });
     await tg(`🤖 <b>@${esc(S.account)} bot</b> raqam oldi: ${esc(uname ? "@" + uname : "mijoz")} ${esc(phone)}${product ? "\n🛏 " + esc(product) : ""}${r.repeat ? "\n🔁 qayta murojaat" : ""}${r.operator ? "\n👤 " + esc(r.operator) : ""}`).catch(() => {});
     return log("lid", `${uname ? "@" + uname : sid}: ${phone}${product ? " · " + product : ""} → CRM${r.operator ? " (" + r.operator + ")" : ""}`, bot);
+  }
+
+  // 📷 Rasm/video: AI yoqilgan bo'lsa ko'rib, tavsifini suhbatga qo'shamiz
+  if (media) {
+    if (!aiOn(S)) {
+      await log("direct", `@${(convo && convo.username) || sid}: ${media.type === "video" ? "video" : "rasm"} yubordi (AI o'chiq)`, bot);
+      if (!text) return;
+    } else {
+      const desc = await describeFor(media, text, bot);
+      const label = media.type === "video" ? "video" : "rasm";
+      return aiAnswer(igId, sid, `[Mijoz ${label} yubordi: ${desc}]${text ? " " + text : ""}`, convo, S, token, rules);
+    }
   }
 
   // 🧠 AI yoqilgan — mijoz bilan o'zi gaplashadi
