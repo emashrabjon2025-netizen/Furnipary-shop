@@ -420,14 +420,16 @@
   "slot": "ertalab",
   "date": "2026-12-06",
   "sent_at": "2026-12-06T17:45+05:00",
-  "question": "🛏 Sizningcha, sifatli matras necha yil xizmat qiladi?"
+  "question": "🛏 Sizningcha, sifatli matras necha yil xizmat qiladi?",
+  "reported": "2026-12-13T23:40+05:00"
  },
  {
   "message_id": 15399,
   "slot": "kunduz",
   "date": "2026-12-06",
   "sent_at": "2026-12-06T23:37+05:00",
-  "question": "😣 Ertalab belingiz yoki bo'yningiz og'rib turadimi?"
+  "question": "😣 Ertalab belingiz yoki bo'yningiz og'rib turadimi?",
+  "reported": "2026-12-13T23:40+05:00"
  },
  {
   "message_id": 15403,
@@ -505,5 +507,12 @@
   "date": "2026-12-13",
   "sent_at": "2026-12-13T06:55+05:00",
   "question": "🛍 Mebel yoki matras olayotganingizda eng ko'p nimadan xavotir olasiz?"
+ },
+ {
+  "message_id": 15481,
+  "slot": "ertalab",
+  "date": "2026-12-13",
+  "sent_at": "2026-12-13T23:40+05:00",
+  "question": "🏠 Yangi uyga ko'chganingizda, birinchi navbatda nima olasiz?"
  }
 ]
