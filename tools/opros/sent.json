@@ -498,5 +498,12 @@
   "date": "2026-12-13",
   "sent_at": "2026-12-13T00:06+05:00",
   "question": "🏠 Yangi uyga ko'chganingizda, birinchi navbatda nima olasiz?"
+ },
+ {
+  "message_id": 15473,
+  "slot": "kunduz",
+  "date": "2026-12-13",
+  "sent_at": "2026-12-13T06:55+05:00",
+  "question": "🛍 Mebel yoki matras olayotganingizda eng ko'p nimadan xavotir olasiz?"
  }
 ]
