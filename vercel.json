@@ -51,7 +51,7 @@
       ]
     },
     {
-      "source": "/(admin|blum|bot|dastavka|igbot|matras|operator)",
+      "source": "/(admin|blum|bot|dastavka|igbot|matras|operator|mebelchilar)",
       "headers": [
         {
           "key": "Cache-Control",
