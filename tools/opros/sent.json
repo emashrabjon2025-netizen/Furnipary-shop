@@ -436,7 +436,8 @@
   "slot": "ertalab",
   "date": "2026-12-07",
   "sent_at": "2026-12-07T19:27+05:00",
-  "question": "😴 Bilasizmi, inson umrining qancha qismi uyquda o'tadi?"
+  "question": "😴 Bilasizmi, inson umrining qancha qismi uyquda o'tadi?",
+  "reported": "2026-12-15T01:13+05:00"
  },
  {
   "message_id": 15406,
@@ -521,5 +522,12 @@
   "date": "2026-12-14",
   "sent_at": "2026-12-14T06:39+05:00",
   "question": "👫 Turmush o'rtog'ingiz bilan bir matrasda yaxshi uxlaysizmi?"
+ },
+ {
+  "message_id": 15490,
+  "slot": "ertalab",
+  "date": "2026-12-15",
+  "sent_at": "2026-12-15T01:13+05:00",
+  "question": "🧠 Sizningcha, asl Blum furnitura va arzon nusxaning farqi nimada?"
  }
 ]
