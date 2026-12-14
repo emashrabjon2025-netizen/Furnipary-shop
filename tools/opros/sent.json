@@ -514,5 +514,12 @@
   "date": "2026-12-13",
   "sent_at": "2026-12-13T23:40+05:00",
   "question": "🏠 Yangi uyga ko'chganingizda, birinchi navbatda nima olasiz?"
+ },
+ {
+  "message_id": 15484,
+  "slot": "kunduz",
+  "date": "2026-12-14",
+  "sent_at": "2026-12-14T06:39+05:00",
+  "question": "👫 Turmush o'rtog'ingiz bilan bir matrasda yaxshi uxlaysizmi?"
  }
 ]
