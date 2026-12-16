@@ -546,5 +546,12 @@
   "date": "2026-12-16",
   "sent_at": "2026-12-16T04:57+05:00",
   "question": "🛋 Divan tanlashda siz uchun eng muhimi nima?"
+ },
+ {
+  "message_id": 15512,
+  "slot": "kunduz",
+  "date": "2026-12-16",
+  "sent_at": "2026-12-16T09:41+05:00",
+  "question": "📅 Yaqin 1 oyda siz uyingiz uchun nima olishni rejalashtiryapsiz?"
  }
 ]
