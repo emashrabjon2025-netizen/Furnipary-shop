@@ -7,6 +7,7 @@
 const crypto = require("crypto");
 const { body, clip, esc, tg, normPhone, addLead, getOne, put, patch, list, findBy, fs, db, idToken } = require("./_crm");
 const { sendOne } = require("./_push");
+const { divanMessage } = require("./_divan");
 
 const okCid = (s) => /^[A-Za-z0-9_-]{16,40}$/.test(String(s || ""));
 const newCid = () => crypto.randomBytes(15).toString("base64url");
@@ -117,6 +118,8 @@ async function onTelegram(req, res) {
   const u = body(req);
   const m = u.message;
   const owner = String(process.env.TELEGRAM_CHAT_ID || "");
+  // 🛋 Divan boti: egasining shaxsiy chatidagi vidyo va jadval tugmalari (qolgan oqimga tegmaydi)
+  if (m && m.chat && m.chat.type === "private" && String(m.chat.id) === owner && (await divanMessage(m).catch((e) => { console.error("divan", e.message); return false; }))) return res.status(200).json({ ok: true });
   // Operator botga /start op_<uid> yozsa — uning Telegram'i ulanadi
   const start = m && m.text && m.text.match(/^\/start\s+op_([A-Za-z0-9]{10,40})/);
   if (start) {

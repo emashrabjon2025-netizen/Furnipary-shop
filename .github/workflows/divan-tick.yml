@@ -1,0 +1,12 @@
+name: Divan bot — jadval bo'yicha kanalga vidyo
+# Har 30 daqiqada tekshiradi; jadval vaqti kelsa, navbatdagi mahsulot vidyosini @Furnipart_uz ga yuboradi (api/divan.js).
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -s -m 120 "https://furnipart-shop.vercel.app/api/divan" ; echo
