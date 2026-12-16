@@ -14,7 +14,7 @@ const MODES = {
   "📅 3 kunda bir marta": { days: 3, name: "3 kunda bir marta" },
 };
 const KEYBOARD = {
-  keyboard: [[{ text: "📅 Har kuni" }, { text: "📅 Har hafta" }], [{ text: "📅 3 kunda bir marta" }], [{ text: "📊 Holat" }]],
+  keyboard: [[{ text: "📅 Har kuni" }, { text: "📅 Har hafta" }], [{ text: "📅 3 kunda bir marta" }], [{ text: "🕐 Soatni belgilash" }, { text: "📊 Holat" }]],
   resize_keyboard: true,
   is_persistent: true,
 };
@@ -22,11 +22,13 @@ const KEYBOARD = {
 const pad = (n) => String(n).padStart(2, "0");
 const tashkentDate = (ms) => new Date(ms + TZ).toISOString().slice(0, 10);
 // ms dan keyingi eng yaqin POST_HOUR:00 (Toshkent) — UTC+05:00 aniq ko'rsatilgan
-function nextSlot(afterMs) {
-  let t = Date.parse(`${tashkentDate(afterMs)}T${pad(POST_HOUR)}:00:00+05:00`);
-  if (t <= afterMs) t = Date.parse(`${tashkentDate(afterMs + DAY)}T${pad(POST_HOUR)}:00:00+05:00`);
+function nextSlot(afterMs, hour = POST_HOUR) {
+  let t = Date.parse(`${tashkentDate(afterMs)}T${pad(hour)}:00:00+05:00`);
+  if (t <= afterMs) t = Date.parse(`${tashkentDate(afterMs + DAY)}T${pad(hour)}:00:00+05:00`);
   return t;
 }
+// Saqlangan yuborish soati (0–23); yo'q bo'lsa POST_HOUR
+const hourOf = (st) => (Number.isInteger(st && st.postHour) && st.postHour >= 0 && st.postHour <= 23 ? st.postHour : POST_HOUR);
 const fmt = (ms) => {
   const d = new Date(ms + TZ).toISOString();
   return `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)} ${d.slice(11, 16)}`;
@@ -69,7 +71,8 @@ async function addVideo(m) {
 async function setMode(label) {
   const mode = MODES[label];
   const now = Date.now();
-  const st = { days: mode.days, mode: mode.name, nextAt: nextSlot(now), setAt: now, lastAt: (await getOne("crmSettings", "divan"))?.lastAt || 0 };
+  const prev = (await getOne("crmSettings", "divan")) || {};
+  const st = { ...prev, days: mode.days, mode: mode.name, nextAt: nextSlot(now, hourOf(prev)), setAt: now, awaitHour: false };
   await put("crmSettings", "divan", st);
   const n = (await queue()).length;
   return `🗓 Jadval: <b>${mode.name}</b>.\nKeyingi yuborish: <b>${fmt(st.nextAt)}</b> (Toshkent)\nNavbatda: <b>${n}</b> ta video` + (n ? "" : "\n⚠️ Navbat bo'sh — vidyo yuboring.");
@@ -79,7 +82,7 @@ async function status() {
   const st = (await getOne("crmSettings", "divan")) || {};
   const n = (await queue()).length;
   if (!st.days) return `📊 Jadval hali tanlanmagan. Pastdagi tugmalardan birini bosing.\nNavbatda: <b>${n}</b> ta video`;
-  return `📊 Jadval: <b>${st.mode}</b>\nKeyingi yuborish: <b>${fmt(st.nextAt)}</b> (Toshkent)\nNavbatda: <b>${n}</b> ta video`;
+  return `📊 Jadval: <b>${st.mode}</b>\nSoat: <b>${pad(hourOf(st))}:00</b> (Toshkent)\nKeyingi yuborish: <b>${fmt(st.nextAt)}</b>\nNavbatda: <b>${n}</b> ta video`;
 }
 
 // Egasining shaxsiy chatidan kelgan xabarni qayta ishlaydi. true qaytarsa — boshqa oqimlar ishlamaydi.
@@ -93,6 +96,25 @@ async function divanMessage(m) {
   const t = String(m.text || "").trim();
   if (MODES[t]) {
     await say(await setMode(t));
+    return true;
+  }
+  if (t === "🕐 Soatni belgilash") {
+    const st = (await getOne("crmSettings", "divan")) || {};
+    await put("crmSettings", "divan", { awaitHour: true });
+    await say(`🕐 Hozirgi soat: <b>${pad(hourOf(st))}:00</b> (Toshkent).\nYangi soatni yozing (0 dan 23 gacha), masalan: <b>14</b>`);
+    return true;
+  }
+  const st0 = (await getOne("crmSettings", "divan")) || {};
+  if (st0.awaitHour && /^\d{1,2}$/.test(t)) {
+    const h = Number(t);
+    if (h > 23) {
+      await say("⚠️ Soat 0 dan 23 gacha bo'lishi kerak. Qayta yozing, masalan: <b>14</b>");
+      return true;
+    }
+    const next = { ...st0, postHour: h, awaitHour: false };
+    if (st0.days) next.nextAt = nextSlot(Date.now(), h);
+    await put("crmSettings", "divan", next);
+    await say(`✅ Yuborish soati: <b>${pad(h)}:00</b> (Toshkent).` + (st0.days ? `\nKeyingi yuborish: <b>${fmt(next.nextAt)}</b>` : "\nJadvalni tugmalardan birini bosib tanlang."));
     return true;
   }
   if (t === "📊 Holat") {
@@ -123,7 +145,7 @@ async function tick() {
     return { ok: false, reason: r.description };
   }
   await patch("dvPhotos", v.id, { posted: true, postedAt: Date.now(), messageId: r.result && r.result.message_id });
-  const next = nextSlot(st.nextAt + st.days * DAY - 60e3);
+  const next = nextSlot(st.nextAt + st.days * DAY - 60e3, hourOf(st));
   await put("crmSettings", "divan", { ...st, nextAt: next, lastAt: Date.now() });
   await tg(`🎬 Kanalga yuborildi. Navbatda qoldi: <b>${q.length - 1}</b> ta. Keyingi: <b>${fmt(next)}</b>`).catch(() => {});
   return { ok: true, posted: v.id, next: fmt(next) };
