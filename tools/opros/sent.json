@@ -468,7 +468,8 @@
   "slot": "kunduz",
   "date": "2026-12-10",
   "sent_at": "2026-12-10T05:42+05:00",
-  "question": "🛋 Divaningiz qanday ahvolda?"
+  "question": "🛋 Divaningiz qanday ahvolda?",
+  "reported": "2026-12-17T15:41+05:00"
  },
  {
   "message_id": 15449,
@@ -567,5 +568,12 @@
   "date": "2026-12-17",
   "sent_at": "2026-12-17T00:50+05:00",
   "question": "👵 Ota-onangiz qanday matrasda uxlaydilar?"
+ },
+ {
+  "message_id": 15528,
+  "slot": "ertalab",
+  "date": "2026-12-17",
+  "sent_at": "2026-12-17T15:41+05:00",
+  "question": "📏 Bilasizmi, ikki kishilik standart matras o'lchami qancha?"
  }
 ]
