@@ -575,5 +575,12 @@
   "date": "2026-12-17",
   "sent_at": "2026-12-17T15:41+05:00",
   "question": "📏 Bilasizmi, ikki kishilik standart matras o'lchami qancha?"
+ },
+ {
+  "message_id": 15531,
+  "slot": "kunduz",
+  "date": "2026-12-17",
+  "sent_at": "2026-12-17T21:22+05:00",
+  "question": "👵 Ota-onangiz qanday matrasda uxlaydilar?"
  }
 ]
