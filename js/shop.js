@@ -416,7 +416,27 @@ async function submitOrder(e) {
   btn.disabled = true;
   btn.textContent = "Yuborilmoqda…";
   try {
-    const ref = await createOrderRest(order);
+    // Narx va jami summa serverda hisoblanadi — brauzerdagi narxga ishonilmaydi
+    const r = await fetch("/api/order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name,
+        phone,
+        address: order.address,
+        comment: order.comment,
+        items: lines.map((l) => ({ id: l.id, qty: l.qty })),
+      }),
+    });
+    const j = await r.json().catch(() => ({ ok: false }));
+    if (!r.ok || !j.ok) {
+      const e = new Error(j.reason || "xato");
+      e.code = j.reason || r.status;
+      throw e;
+    }
+    const ref = { id: j.id };
+    order.items = j.items;
+    order.total = j.total;
     fetch("/api/notify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

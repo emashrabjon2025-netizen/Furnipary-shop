@@ -154,22 +154,11 @@ service cloud.firestore {
     match /pushSubs/{id} { allow read, write: if isAdmin(); }
     match /pushQueue/{id} { allow read, write: if isAdmin(); }
 
-    // Buyurtmalar: mijoz faqat yangi buyurtma yarata oladi, ko'rish/o'zgartirish — faqat admin
+    // Buyurtmalar: faqat admin ko'radi/o'zgartiradi; yaratish — serverdagi /api/order orqali
     match /orders/{id} {
       allow read, update, delete: if isAdmin();
-      allow create: if request.resource.data.keys().hasOnly(
-            ['name', 'phone', 'address', 'comment', 'items', 'total', 'status', 'createdAt'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 1 && request.resource.data.name.size() <= 60
-        && request.resource.data.phone is string
-        && request.resource.data.phone.matches('^\\+998[0-9]{9}$')
-        && request.resource.data.address is string && request.resource.data.address.size() <= 120
-        && request.resource.data.comment is string && request.resource.data.comment.size() <= 300
-        && request.resource.data.items is list
-        && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 50
-        && request.resource.data.total is number
-        && request.resource.data.status == 'Yangi'
-        && request.resource.data.createdAt == request.time;
+      // Buyurtmani mijoz to'g'ridan-to'g'ri yoza olmaydi; server (/api/order) admin hisobi orqali yaratadi
+      allow create: if isAdmin();
     }
   }
 }
