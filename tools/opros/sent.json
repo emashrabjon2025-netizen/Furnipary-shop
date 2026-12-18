@@ -476,14 +476,16 @@
   "slot": "ertalab",
   "date": "2026-12-11",
   "sent_at": "2026-12-11T00:04+05:00",
-  "question": "🔧 Siz yumshoq yopiladigan (dovodchikli) petlyani bilasizmi?"
+  "question": "🔧 Siz yumshoq yopiladigan (dovodchikli) petlyani bilasizmi?",
+  "reported": "2026-12-18T15:11+05:00"
  },
  {
   "message_id": 15452,
   "slot": "kunduz",
   "date": "2026-12-11",
   "sent_at": "2026-12-11T08:09+05:00",
-  "question": "🍳 Oshxonangizda joy yetishmaydimi?"
+  "question": "🍳 Oshxonangizda joy yetishmaydimi?",
+  "reported": "2026-12-18T15:11+05:00"
  },
  {
   "message_id": 15458,
@@ -582,5 +584,12 @@
   "date": "2026-12-17",
   "sent_at": "2026-12-17T21:22+05:00",
   "question": "👵 Ota-onangiz qanday matrasda uxlaydilar?"
+ },
+ {
+  "message_id": 15539,
+  "slot": "ertalab",
+  "date": "2026-12-18",
+  "sent_at": "2026-12-18T15:12+05:00",
+  "question": "🍳 Oshxonangizda sizni eng ko'p nima bezovta qiladi?"
  }
 ]
