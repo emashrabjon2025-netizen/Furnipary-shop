@@ -591,5 +591,12 @@
   "date": "2026-12-18",
   "sent_at": "2026-12-18T15:12+05:00",
   "question": "🍳 Oshxonangizda sizni eng ko'p nima bezovta qiladi?"
+ },
+ {
+  "message_id": 15549,
+  "slot": "kunduz",
+  "date": "2026-12-18",
+  "sent_at": "2026-12-18T21:07+05:00",
+  "question": "💰 Sifatli matras uchun qancha sarflashga tayyorsiz?"
  }
 ]
