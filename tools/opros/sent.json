@@ -607,5 +607,12 @@
   "date": "2026-12-19",
   "sent_at": "2026-12-19T14:45+05:00",
   "question": "🌙 Siz kechasi necha soat uxlaysiz?"
+ },
+ {
+  "message_id": 15559,
+  "slot": "kunduz",
+  "date": "2026-12-19",
+  "sent_at": "2026-12-19T20:25+05:00",
+  "question": "🚚 Mebel sotib olganingizda siz uchun eng katta bosh og'riq nima?"
  }
 ]
