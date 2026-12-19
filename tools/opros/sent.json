@@ -492,14 +492,16 @@
   "slot": "ertalab",
   "date": "2026-12-12",
   "sent_at": "2026-12-12T01:18+05:00",
-  "question": "🛏 Sizningcha, qaysi matras umurtqa uchun foydaliroq?"
+  "question": "🛏 Sizningcha, qaysi matras umurtqa uchun foydaliroq?",
+  "reported": "2026-12-19T14:45+05:00"
  },
  {
   "message_id": 15461,
   "slot": "kunduz",
   "date": "2026-12-12",
   "sent_at": "2026-12-12T08:07+05:00",
-  "question": "😴 Yaxshi uxlashingizga nima xalaqit beradi?"
+  "question": "😴 Yaxshi uxlashingizga nima xalaqit beradi?",
+  "reported": "2026-12-19T14:45+05:00"
  },
  {
   "message_id": 15470,
@@ -598,5 +600,12 @@
   "date": "2026-12-18",
   "sent_at": "2026-12-18T21:07+05:00",
   "question": "💰 Sifatli matras uchun qancha sarflashga tayyorsiz?"
+ },
+ {
+  "message_id": 15553,
+  "slot": "ertalab",
+  "date": "2026-12-19",
+  "sent_at": "2026-12-19T14:45+05:00",
+  "question": "🌙 Siz kechasi necha soat uxlaysiz?"
  }
 ]
