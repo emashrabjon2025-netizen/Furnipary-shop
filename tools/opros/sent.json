@@ -623,5 +623,12 @@
   "date": "2026-12-20",
   "sent_at": "2026-12-20T14:49+05:00",
   "question": "🛏 Sizningcha, sifatli matras necha yil xizmat qiladi?"
+ },
+ {
+  "message_id": 15569,
+  "slot": "kunduz",
+  "date": "2026-12-20",
+  "sent_at": "2026-12-20T20:36+05:00",
+  "question": "😣 Ertalab belingiz yoki bo'yningiz og'rib turadimi?"
  }
 ]
