@@ -508,14 +508,16 @@
   "slot": "ertalab",
   "date": "2026-12-13",
   "sent_at": "2026-12-13T00:06+05:00",
-  "question": "🏠 Yangi uyga ko'chganingizda, birinchi navbatda nima olasiz?"
+  "question": "🏠 Yangi uyga ko'chganingizda, birinchi navbatda nima olasiz?",
+  "reported": "2026-12-20T14:49+05:00"
  },
  {
   "message_id": 15473,
   "slot": "kunduz",
   "date": "2026-12-13",
   "sent_at": "2026-12-13T06:55+05:00",
-  "question": "🛍 Mebel yoki matras olayotganingizda eng ko'p nimadan xavotir olasiz?"
+  "question": "🛍 Mebel yoki matras olayotganingizda eng ko'p nimadan xavotir olasiz?",
+  "reported": "2026-12-20T14:49+05:00"
  },
  {
   "message_id": 15481,
@@ -614,5 +616,12 @@
   "date": "2026-12-19",
   "sent_at": "2026-12-19T20:25+05:00",
   "question": "🚚 Mebel sotib olganingizda siz uchun eng katta bosh og'riq nima?"
+ },
+ {
+  "message_id": 15566,
+  "slot": "ertalab",
+  "date": "2026-12-20",
+  "sent_at": "2026-12-20T14:49+05:00",
+  "question": "🛏 Sizningcha, sifatli matras necha yil xizmat qiladi?"
  }
 ]
