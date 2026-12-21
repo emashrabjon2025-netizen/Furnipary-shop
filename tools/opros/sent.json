@@ -524,14 +524,16 @@
   "slot": "ertalab",
   "date": "2026-12-13",
   "sent_at": "2026-12-13T23:40+05:00",
-  "question": "🏠 Yangi uyga ko'chganingizda, birinchi navbatda nima olasiz?"
+  "question": "🏠 Yangi uyga ko'chganingizda, birinchi navbatda nima olasiz?",
+  "reported": "2026-12-21T16:22+05:00"
  },
  {
   "message_id": 15484,
   "slot": "kunduz",
   "date": "2026-12-14",
   "sent_at": "2026-12-14T06:39+05:00",
-  "question": "👫 Turmush o'rtog'ingiz bilan bir matrasda yaxshi uxlaysizmi?"
+  "question": "👫 Turmush o'rtog'ingiz bilan bir matrasda yaxshi uxlaysizmi?",
+  "reported": "2026-12-21T16:22+05:00"
  },
  {
   "message_id": 15490,
@@ -630,5 +632,12 @@
   "date": "2026-12-20",
   "sent_at": "2026-12-20T20:36+05:00",
   "question": "😣 Ertalab belingiz yoki bo'yningiz og'rib turadimi?"
+ },
+ {
+  "message_id": 15586,
+  "slot": "ertalab",
+  "date": "2026-12-21",
+  "sent_at": "2026-12-21T16:22+05:00",
+  "question": "😴 Bilasizmi, inson umrining qancha qismi uyquda o'tadi?"
  }
 ]
