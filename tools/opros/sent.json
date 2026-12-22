@@ -655,5 +655,12 @@
   "date": "2026-12-22",
   "sent_at": "2026-12-22T15:55+05:00",
   "question": "🤔 Sizningcha, matrasni qanchada bir marta aylantirib (ag'darib) qo'yish kerak?"
+ },
+ {
+  "message_id": 15597,
+  "slot": "kunduz",
+  "date": "2026-12-22",
+  "sent_at": "2026-12-22T22:27+05:00",
+  "question": "💸 Matras olishda sizni nima to'xtatib turibdi?"
  }
 ]
