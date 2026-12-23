@@ -572,7 +572,8 @@
   "slot": "ertalab",
   "date": "2026-12-16",
   "sent_at": "2026-12-16T19:58+05:00",
-  "question": "🛋 Divan tanlashda siz uchun eng muhimi nima?"
+  "question": "🛋 Divan tanlashda siz uchun eng muhimi nima?",
+  "reported": "2026-12-23T22:07+05:00"
  },
  {
   "message_id": 15520,
@@ -671,5 +672,12 @@
   "date": "2026-12-23",
   "sent_at": "2026-12-23T16:03+05:00",
   "question": "🚪 Sizningcha, oshxona shkafi eshigi qancha marta ochib-yopiladi (yiliga)?"
+ },
+ {
+  "message_id": 15608,
+  "slot": "kunduz",
+  "date": "2026-12-23",
+  "sent_at": "2026-12-23T22:07+05:00",
+  "question": "🚪 Uyingizdagi shkaf eshiklari osilib yoki qiyshayib qolganmi?"
  }
 ]
