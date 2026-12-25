@@ -580,35 +580,40 @@
   "slot": "kunduz",
   "date": "2026-12-17",
   "sent_at": "2026-12-17T00:50+05:00",
-  "question": "👵 Ota-onangiz qanday matrasda uxlaydilar?"
+  "question": "👵 Ota-onangiz qanday matrasda uxlaydilar?",
+  "reported": "xato"
  },
  {
   "message_id": 15528,
   "slot": "ertalab",
   "date": "2026-12-17",
   "sent_at": "2026-12-17T15:41+05:00",
-  "question": "📏 Bilasizmi, ikki kishilik standart matras o'lchami qancha?"
+  "question": "📏 Bilasizmi, ikki kishilik standart matras o'lchami qancha?",
+  "reported": "xato"
  },
  {
   "message_id": 15531,
   "slot": "kunduz",
   "date": "2026-12-17",
   "sent_at": "2026-12-17T21:22+05:00",
-  "question": "👵 Ota-onangiz qanday matrasda uxlaydilar?"
+  "question": "👵 Ota-onangiz qanday matrasda uxlaydilar?",
+  "reported": "xato"
  },
  {
   "message_id": 15539,
   "slot": "ertalab",
   "date": "2026-12-18",
   "sent_at": "2026-12-18T15:12+05:00",
-  "question": "🍳 Oshxonangizda sizni eng ko'p nima bezovta qiladi?"
+  "question": "🍳 Oshxonangizda sizni eng ko'p nima bezovta qiladi?",
+  "reported": "2026-12-25T22:08+05:00"
  },
  {
   "message_id": 15549,
   "slot": "kunduz",
   "date": "2026-12-18",
   "sent_at": "2026-12-18T21:07+05:00",
-  "question": "💰 Sifatli matras uchun qancha sarflashga tayyorsiz?"
+  "question": "💰 Sifatli matras uchun qancha sarflashga tayyorsiz?",
+  "reported": "xato"
  },
  {
   "message_id": 15553,
@@ -679,5 +684,12 @@
   "date": "2026-12-23",
   "sent_at": "2026-12-23T22:07+05:00",
   "question": "🚪 Uyingizdagi shkaf eshiklari osilib yoki qiyshayib qolganmi?"
+ },
+ {
+  "message_id": 15628,
+  "slot": "kunduz",
+  "date": "2026-12-25",
+  "sent_at": "2026-12-25T22:08+05:00",
+  "question": "🍳 Oshxonangizda joy yetishmaydimi?"
  }
 ]
