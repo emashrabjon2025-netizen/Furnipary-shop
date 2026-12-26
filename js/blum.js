@@ -124,6 +124,7 @@ $("#blTabs").addEventListener("click", (e) => {
   if (!t) return;
   view = t.dataset.v;
   $$("#blTabs .tab").forEach((b) => b.classList.toggle("on", b === t));
+  $("#blAddMb").hidden = view !== "buyers";
   render();
 });
 $("#blQ").addEventListener("input", (e) => {
