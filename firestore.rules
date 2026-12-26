@@ -154,6 +154,11 @@ service cloud.firestore {
     match /pushSubs/{id} { allow read, write: if isAdmin(); }
     match /pushQueue/{id} { allow read, write: if isAdmin(); }
 
+    // Mebelchilar bazasi (/mebelchilar): faqat server (admin hisob) orqali o'qiladi/yoziladi
+    match /mebelchiBase/{id} {
+      allow read, write: if isAdmin();
+    }
+
     // Buyurtmalar: faqat admin ko'radi/o'zgartiradi; yaratish — serverdagi /api/order orqali
     match /orders/{id} {
       allow read, update, delete: if isAdmin();
