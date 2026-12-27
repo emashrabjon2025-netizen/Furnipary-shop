@@ -636,7 +636,8 @@
   "slot": "ertalab",
   "date": "2026-12-20",
   "sent_at": "2026-12-20T14:49+05:00",
-  "question": "🛏 Sizningcha, sifatli matras necha yil xizmat qiladi?"
+  "question": "🛏 Sizningcha, sifatli matras necha yil xizmat qiladi?",
+  "reported": "2026-12-27T15:49+05:00"
  },
  {
   "message_id": 15569,
@@ -707,5 +708,12 @@
   "date": "2026-12-26",
   "sent_at": "2026-12-26T21:07+05:00",
   "question": "😴 Yaxshi uxlashingizga nima xalaqit beradi?"
+ },
+ {
+  "message_id": 15647,
+  "slot": "ertalab",
+  "date": "2026-12-27",
+  "sent_at": "2026-12-27T15:49+05:00",
+  "question": "🏠 Yangi uyga ko'chganingizda, birinchi navbatda nima olasiz?"
  }
 ]
