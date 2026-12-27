@@ -644,7 +644,8 @@
   "slot": "kunduz",
   "date": "2026-12-20",
   "sent_at": "2026-12-20T20:36+05:00",
-  "question": "😣 Ertalab belingiz yoki bo'yningiz og'rib turadimi?"
+  "question": "😣 Ertalab belingiz yoki bo'yningiz og'rib turadimi?",
+  "reported": "2026-12-27T21:51+05:00"
  },
  {
   "message_id": 15586,
@@ -715,5 +716,12 @@
   "date": "2026-12-27",
   "sent_at": "2026-12-27T15:49+05:00",
   "question": "🏠 Yangi uyga ko'chganingizda, birinchi navbatda nima olasiz?"
+ },
+ {
+  "message_id": 15649,
+  "slot": "kunduz",
+  "date": "2026-12-27",
+  "sent_at": "2026-12-27T21:51+05:00",
+  "question": "🛍 Mebel yoki matras olayotganingizda eng ko'p nimadan xavotir olasiz?"
  }
 ]
