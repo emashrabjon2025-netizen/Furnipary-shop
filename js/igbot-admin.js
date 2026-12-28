@@ -338,10 +338,20 @@ function renderPhones() {
         .join("")
     : `<p class="muted small">${q ? "Topilmadi" : "Hali raqam yo'q"}</p>`;
 }
-// Videolar bo'yicha: har bir qoida (video/avtorizatsiya) alohida guruh, ichida o'sha videodan kelgan raqamlar
+// Videolar bo'yicha: har bir qoida (video/avtorizatsiya) alohida tugma; tanlangani ostida o'sha videodan kelgan raqamlar
+let vidSel = null;
 function renderVideoGroups() {
   const box = $("#igVideoGroups");
   if (!box) return;
+  if (!box.dataset.bound) {
+    box.dataset.bound = "1";
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-vid]");
+      if (!b) return;
+      vidSel = b.dataset.vid;
+      renderVideoGroups();
+    });
+  }
   const withPhone = convosAll.filter((c) => c.phone);
   const groups = new Map();
   withPhone.forEach((c) => {
@@ -349,27 +359,28 @@ function renderVideoGroups() {
     const key = r ? r.id : "_";
     if (!groups.has(key)) {
       const kw = (r ? r.keywords || "" : "").split(",").map((x) => x.trim()).filter((x) => x && x !== "*").join(", ") || "har qanday izoh";
-      groups.set(key, { label: r ? [r.src, kw, r.product].filter(Boolean).join(" · ") : "Qoidasiz (boshqa)", items: [] });
+      groups.set(key, { key, label: r ? [r.src, kw, r.product].filter(Boolean).join(" · ") : "Qoidasiz (boshqa)", items: [] });
     }
     groups.get(key).items.push(c);
   });
   const sorted = [...groups.values()].sort((a, b) => b.items.length - a.items.length);
   $("#vidCount").textContent = `· ${withPhone.length} ta raqam, ${sorted.length} guruh`;
-  box.innerHTML = sorted.length
-    ? sorted
-        .map(
-          (g) =>
-            `<h3 style="margin:14px 0 6px;font-size:15px">🎬 ${esc(g.label)} <span class="pill">${g.items.length} ta</span></h3>` +
-            g.items
-              .sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0))
-              .map(
-                (c) => `<div class="ph-row"><div><b>${c.name ? esc(c.name) : c.username ? "@" + esc(c.username) : "Mijoz"}</b>${c.username ? ` <small class="muted">@${esc(c.username)}</small>` : ""}<br><small>${esc(c.address || "")}</small></div>
+  if (!sorted.length) {
+    box.innerHTML = `<p class="muted small">Hali raqam yo'q</p>`;
+    return;
+  }
+  if (!groups.has(vidSel)) vidSel = sorted[0].key;
+  const cur = groups.get(vidSel);
+  box.innerHTML =
+    `<div class="chips">${sorted.map((g) => `<button type="button" class="chip ${g.key === vidSel ? "on" : ""}" data-vid="${esc(g.key)}">${esc(g.label)} <b>${g.items.length}</b></button>`).join("")}</div>` +
+    `<h3 style="margin:14px 0 6px;font-size:15px">🎬 ${esc(cur.label)} <span class="pill">${cur.items.length} ta</span></h3>` +
+    cur.items
+      .sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0))
+      .map(
+        (c) => `<div class="ph-row"><div><b>${c.name ? esc(c.name) : c.username ? "@" + esc(c.username) : "Mijoz"}</b>${c.username ? ` <small class="muted">@${esc(c.username)}</small>` : ""}<br><small>${esc(c.address || "")}</small></div>
           <div style="text-align:right"><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a><br><small>${when(c.lastAt)}</small></div></div>`
-              )
-              .join("")
-        )
-        .join("")
-    : `<p class="muted small">Hali raqam yo'q</p>`;
+      )
+      .join("");
 }
 const clipTxt = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
 
