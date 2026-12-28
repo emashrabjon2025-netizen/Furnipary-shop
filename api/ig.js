@@ -698,13 +698,22 @@ async function onIce(igId, sid, idx, pb, S, token, rules) {
 }
 
 // ---------- Gate: video faqat ism, telefon va shahar yozgandan keyin ----------
-const GATE_ASK = "Videoni olish uchun ism, telefon raqam va shahringizni bitta xabarda yozing. Masalan: Ali, 90 123 45 67, Toshkent";
-const GATE_AGAIN = "Iltimos, ism, telefon raqam va shaharni bitta xabarda yozing. Masalan: Ali, 90 123 45 67, Toshkent";
+const GATE_ASK = "Videoni olish uchun ism, telefon raqam va manzilingizni bitta xabarda yozing. Masalan: Ali, 90 123 45 67, Margʻilon, Navoiy 12";
+const GATE_AGAIN = "Iltimos, ism, telefon raqam va manzilni bitta xabarda yozing. Masalan: Ali, 90 123 45 67, Margʻilon, Navoiy 12";
+
+// Jadvalga qator qo'shish (Apps Script veb-ilovasi). Sozlanmagan bo'lsa jim o'tadi.
+async function sheetSave(row, bot) {
+  const url = process.env.IG_SHEET_URL, token = process.env.IG_SHEET_TOKEN;
+  if (!url || !token) return;
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, row }), redirect: "follow" });
+  const j = await r.json().catch(() => ({}));
+  if (!j.ok) throw new Error("jadval javobi: " + (j.error || r.status));
+}
 
 // Gate yoqilgan qoida: ma'lumot bor bo'lsa to'g'ridan-to'g'ri havola, yo'q bo'lsa so'rash matni
 function gateFor(rule, convo) {
   if (!(rule && rule.gate && rule.videoUrl)) return null;
-  if (convo && convo.phone && convo.name && convo.city) return { done: true, text: "\n\n" + rule.videoUrl };
+  if (convo && convo.phone && convo.name && convo.address) return { done: true, text: "\n\n" + rule.videoUrl };
   return { done: false, text: "\n\n" + GATE_ASK };
 }
 
@@ -713,10 +722,10 @@ async function gateReply(igId, sid, text, convo, ck, S, token, rules, bot) {
   const phone = findPhone(text);
   const rest = text.replace(/\+?\d[\d\s\-()]{6,}\d/g, " ").replace(/\s+/g, " ").trim();
   const parts = rest.split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean);
-  let name = "", city = "";
-  if (parts.length >= 2) { name = parts[0]; city = parts.slice(1).join(", "); }
-  else if (parts.length === 1) { const w = parts[0].split(" "); name = w[0]; city = w.slice(1).join(" "); }
-  if (!phone || name.length < 2 || city.length < 2) {
+  let name = "", address = "";
+  if (parts.length >= 2) { name = parts[0]; address = parts.slice(1).join(", "); }
+  else if (parts.length === 1) { const w = parts[0].split(" "); name = w[0]; address = w.slice(1).join(" "); }
+  if (!phone || name.length < 2 || address.length < 5) {
     await sendDm(igId, sid, GATE_AGAIN, token).catch((e) => log("xato", "Gate qayta so'rash: " + e.message, bot));
     return true;
   }
@@ -724,12 +733,13 @@ async function gateReply(igId, sid, text, convo, ck, S, token, rules, bot) {
   const uname = convo.username || "";
   const product = convo.product || (rule && rule.product) || "";
   if (bot !== "main") {
-    await create("igLeads", { bot, phone, username: uname, name, city, product, note: clip(convo.lastText || text, 300), status: "Yangi", day: today(), at: Date.now() });
+    await create("igLeads", { bot, phone, username: uname, name, address, product, note: clip(convo.lastText || text, 300), status: "Yangi", day: today(), at: Date.now() });
   } else {
-    const r = await addLead({ name, phone, interest: product, source: "Instagram", instagram: uname, account: S.account, note: `Instagram bot · shahar: ${city}` });
-    await tg(`🤖 <b>@${esc(S.account)} bot</b> ma'lumot oldi: ${esc(name)} ${esc(phone)} · ${esc(city)}${product ? "\n🛏 " + esc(product) : ""}${r.repeat ? "\n🔁 qayta murojaat" : ""}`).catch(() => {});
+    const r = await addLead({ name, phone, interest: product, source: "Instagram", instagram: uname, account: S.account, note: `Instagram bot · manzil: ${address}` });
+    await tg(`🤖 <b>@${esc(S.account)} bot</b> ma'lumot oldi: ${esc(name)} ${esc(phone)} · ${esc(address)}${product ? "\n🛏 " + esc(product) : ""}${r.repeat ? "\n🔁 qayta murojaat" : ""}`).catch(() => {});
   }
-  await put("igConvos", ck, { bot, username: uname, phone, name, city, step: "done", lastText: clip(text, 300), lastAt: Date.now() });
+  await sheetSave({ sana: new Date().toLocaleString("uz-UZ", { timeZone: "Asia/Tashkent" }), ism: name, telefon: phone, manzil: address, instagram: uname ? "@" + uname : "", mahsulot: product, bot: bot === "main" ? "FURNIPART" : bot }, bot).catch((e) => log("xato", "Jadval: " + e.message, bot));
+  await put("igConvos", ck, { bot, username: uname, phone, name, address, step: "done", lastText: clip(text, 300), lastAt: Date.now() });
   const link = rule && rule.videoUrl ? rule.videoUrl : "";
   await sendDm(igId, sid, `Rahmat, ${name}! ${link ? "Videoni shu yerda ko'ring: " + link : "Tez orada aloqaga chiqamiz."}`, token).catch((e) => log("xato", "Gate havola: " + e.message, bot));
   return true;
