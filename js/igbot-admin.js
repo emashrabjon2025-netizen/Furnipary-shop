@@ -372,7 +372,13 @@ function renderVideoGroups() {
   if (!groups.has(vidSel)) vidSel = sorted[0].key;
   const cur = groups.get(vidSel);
   box.innerHTML =
-    `<div class="chips">${sorted.map((g) => `<button type="button" class="chip ${g.key === vidSel ? "on" : ""}" data-vid="${esc(g.key)}">${esc(g.label)} <b>${g.items.length}</b></button>`).join("")}</div>` +
+    `<div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px">${sorted
+      .map((g) => {
+        const on = g.key === vidSel;
+        const st = `padding:8px 13px;border-radius:999px;border:1px solid ${on ? "#111" : "#d8d8d8"};background:${on ? "#111" : "#fff"};color:${on ? "#fff" : "#222"};font:inherit;font-size:13px;cursor:pointer`;
+        return `<button type="button" data-vid="${esc(g.key)}" style="${st}">${esc(g.label)} <b>${g.items.length}</b></button>`;
+      })
+      .join("")}</div>` +
     `<h3 style="margin:14px 0 6px;font-size:15px">🎬 ${esc(cur.label)} <span class="pill">${cur.items.length} ta</span></h3>` +
     cur.items
       .sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0))
