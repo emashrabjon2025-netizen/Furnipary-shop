@@ -346,8 +346,11 @@ function bind() {
       cardText: f.cardText.value.trim(),
       btn: f.btn.value.trim(),
       link: f.link.value.trim(),
+      gate: f.gate.checked,
+      videoUrl: f.videoUrl.value.trim(),
       bot: uid,
     };
+    if (data.gate && !data.videoUrl) return toast("Video havolasini yozing", "err");
     if (formImg !== null) Object.assign(data, { img: formImg, imgV: Date.now() });
     picker.read(data);
     if (!data.keywords) return toast(data.media ? "Kalit so'z yozing yoki \"har qanday izohga javob\" ni belgilang" : "Kalit so'z yozing yoki post tanlang", "err");
@@ -383,6 +386,8 @@ function bind() {
       const f = $("#igRuleForm");
       f.id.value = r.id;
       ["keywords", "product", "dm", "cardTitle", "cardText", "btn", "link"].forEach((k) => (f[k].value = r[k] || ""));
+      f.gate.checked = !!r.gate;
+      f.videoUrl.value = r.videoUrl || "";
       setPreview(r.img || "", true);
       picker.fill(r);
       f.scrollIntoView({ behavior: "smooth", block: "center" });
