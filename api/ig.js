@@ -562,6 +562,7 @@ async function onComment(igId, v, S, token, rules) {
 
   let dm = rule.dm || S.defaultDm;
   let asked = false;
+  const gate = gateFor(rule, convo);
   let sent = false;
   let viaCard = false;
   // Rasm qo'yilgan bo'lsa — avval rasmli karta ("Batafsil ma'lumot" tugmasi bilan).
@@ -572,7 +573,9 @@ async function onComment(igId, v, S, token, rules) {
       .catch((e) => errs.push("rasmli karta: " + e.message + " — oddiy matn yuborildi"));
   }
   if (!sent) {
-    if (rule.ai) {
+    if (gate) {
+      dm += gate.text;
+    } else if (rule.ai) {
       // AI javobi — raqam so'rashni tizim keyinroq o'zi qiladi
     } else if (convo.phone) dm += "\n\n" + S.known;
     else if (convo.askedOn !== today()) {
@@ -592,7 +595,7 @@ async function onComment(igId, v, S, token, rules) {
     username: from.username || convo.username || "",
     product: rule.product || convo.product || "",
     ruleId: rule.id || "",
-    step: viaCard ? "card" : convo.phone ? "done" : "ask_phone",
+    step: viaCard ? "card" : gate ? (gate.done ? "done" : "ask_info") : convo.phone ? "done" : "ask_phone",
     ...(asked ? { askedOn: today(), asks: (Number(convo.asks) || 0) + 1 } : {}),
     lastText: clip(text, 300),
     lastAt: Date.now(),
@@ -694,16 +697,55 @@ async function onIce(igId, sid, idx, pb, S, token, rules) {
   return log("direct", `@${convo.username || sid}: ${why}`, bot);
 }
 
+// ---------- Gate: video faqat ism, telefon va shahar yozgandan keyin ----------
+const GATE_ASK = "Videoni olish uchun ism, telefon raqam va shahringizni bitta xabarda yozing. Masalan: Ali, 90 123 45 67, Toshkent";
+const GATE_AGAIN = "Iltimos, ism, telefon raqam va shaharni bitta xabarda yozing. Masalan: Ali, 90 123 45 67, Toshkent";
+
+// Gate yoqilgan qoida: ma'lumot bor bo'lsa to'g'ridan-to'g'ri havola, yo'q bo'lsa so'rash matni
+function gateFor(rule, convo) {
+  if (!(rule && rule.gate && rule.videoUrl)) return null;
+  if (convo && convo.phone && convo.name && convo.city) return { done: true, text: "\n\n" + rule.videoUrl };
+  return { done: false, text: "\n\n" + GATE_ASK };
+}
+
+// Mijoz ism/telefon/shahar yozdi: saqlaydi va videoni yuboradi. Qayta so'ramaydi.
+async function gateReply(igId, sid, text, convo, ck, S, token, rules, bot) {
+  const phone = findPhone(text);
+  const rest = text.replace(/\+?\d[\d\s\-()]{6,}\d/g, " ").replace(/\s+/g, " ").trim();
+  const parts = rest.split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean);
+  let name = "", city = "";
+  if (parts.length >= 2) { name = parts[0]; city = parts.slice(1).join(", "); }
+  else if (parts.length === 1) { const w = parts[0].split(" "); name = w[0]; city = w.slice(1).join(" "); }
+  if (!phone || name.length < 2 || city.length < 2) {
+    await sendDm(igId, sid, GATE_AGAIN, token).catch((e) => log("xato", "Gate qayta so'rash: " + e.message, bot));
+    return true;
+  }
+  const rule = rules.find((r) => r.id === convo.ruleId);
+  const uname = convo.username || "";
+  const product = convo.product || (rule && rule.product) || "";
+  if (bot !== "main") {
+    await create("igLeads", { bot, phone, username: uname, name, city, product, note: clip(convo.lastText || text, 300), status: "Yangi", day: today(), at: Date.now() });
+  } else {
+    const r = await addLead({ name, phone, interest: product, source: "Instagram", instagram: uname, account: S.account, note: `Instagram bot · shahar: ${city}` });
+    await tg(`🤖 <b>@${esc(S.account)} bot</b> ma'lumot oldi: ${esc(name)} ${esc(phone)} · ${esc(city)}${product ? "\n🛏 " + esc(product) : ""}${r.repeat ? "\n🔁 qayta murojaat" : ""}`).catch(() => {});
+  }
+  await put("igConvos", ck, { bot, username: uname, phone, name, city, step: "done", lastText: clip(text, 300), lastAt: Date.now() });
+  const link = rule && rule.videoUrl ? rule.videoUrl : "";
+  await sendDm(igId, sid, `Rahmat, ${name}! ${link ? "Videoni shu yerda ko'ring: " + link : "Tez orada aloqaga chiqamiz."}`, token).catch((e) => log("xato", "Gate havola: " + e.message, bot));
+  return true;
+}
+
 // ---------- Direct ----------
 // Karta tugmasi bosildi yoki mijoz kartadan keyin yozdi — to'liq matn + raqam so'rash
 async function sendDetails(igId, sid, convo, rule, S, token, why) {
   const bot = S.bot;
   const ask = !convo.phone && convo.askedOn !== today();
-  const text = (rule.dm || S.defaultDm) + (convo.phone ? "\n\n" + S.known : ask ? "\n\n" + S.askPhone : "");
+  const gate = gateFor(rule, convo);
+  const text = (rule.dm || S.defaultDm) + (gate ? gate.text : convo.phone ? "\n\n" + S.known : ask ? "\n\n" + S.askPhone : "");
   await sendDm(igId, sid, text, token).catch((e) => log("xato", "Batafsil xabar: " + e.message, bot));
   await put("igConvos", convoKey(bot, sid), {
     bot,
-    step: convo.phone ? "done" : "ask_phone",
+    step: gate ? (gate.done ? "done" : "ask_info") : convo.phone ? "done" : "ask_phone",
     ...(ask ? { askedOn: today(), asks: (Number(convo.asks) || 0) + 1 } : {}),
     lastAt: Date.now(),
   });
@@ -738,6 +780,9 @@ async function onMessage(igId, m, S, token, rules) {
 
   const ck = convoKey(bot, sid);
   const convo = await getOne("igConvos", ck);
+  if (convo && convo.step === "ask_info") {
+    if (await gateReply(igId, sid, text, convo, ck, S, token, rules, bot)) return;
+  }
   const phone = findPhone(text);
 
   if (phone) {
@@ -800,9 +845,10 @@ async function onMessage(igId, m, S, token, rules) {
 
   // To'g'ridan-to'g'ri Direct'ga kalit so'z yozdi
   const rule = matchRule(text, rules);
-  if (rule && !(convo && convo.phone)) {
+  if (rule && (!(convo && convo.phone) || (rule.gate && rule.videoUrl))) {
     const ask = !(convo && convo.askedOn === today());
-    const dm = (rule.dm || S.defaultDm) + (ask ? "\n\n" + S.askPhone : "");
+    const gate = gateFor(rule, convo || {});
+    const dm = (rule.dm || S.defaultDm) + (gate ? gate.text : ask ? "\n\n" + S.askPhone : "");
     if (rule.img && rule.id) await sendMsg(igId, { id: sid }, card(rule, false), token).catch((e) => log("xato", "Rasmli karta: " + e.message, bot));
     await sendDm(igId, sid, dm, token).catch((e) => log("xato", "Direct: " + e.message, bot));
     const uname = (convo && convo.username) || (await username(sid, token));
@@ -811,7 +857,7 @@ async function onMessage(igId, m, S, token, rules) {
       username: uname,
       product: rule.product || "",
       ruleId: rule.id || "",
-      step: "ask_phone",
+      step: gate ? (gate.done ? "done" : "ask_info") : "ask_phone",
       ...(ask ? { askedOn: today(), asks: (Number(convo && convo.asks) || 0) + 1 } : {}),
       lastText: clip(text, 300),
       lastAt: Date.now(),

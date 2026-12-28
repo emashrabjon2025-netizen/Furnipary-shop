@@ -463,7 +463,10 @@ function bind() {
       cardText: f.cardText.value.trim(),
       btn: f.btn.value.trim(),
       link: f.link.value.trim(),
+      gate: f.gate.checked,
+      videoUrl: f.videoUrl.value.trim(),
     };
+    if (data.gate && !data.videoUrl) return toast("Video havolasini yozing", "err");
     if (formImg !== null) Object.assign(data, { img: formImg, imgV: Date.now() });
     picker.read(data);
     if (!data.keywords) return toast(data.media ? "Kalit so'z yozing yoki \"har qanday izohga javob\" ni belgilang" : "Kalit so'z yozing yoki post tanlang", "err");
@@ -604,6 +607,8 @@ function bind() {
       f.cardText.value = r.cardText || "";
       f.btn.value = r.btn || "";
       f.link.value = r.link || "";
+      f.gate.checked = !!r.gate;
+      f.videoUrl.value = r.videoUrl || "";
       setPreview(r.img || "", true);
       picker.fill(r);
       openRuleForm("✏️ Qoidani o'zgartirish: " + (r.product || kwList(r).slice(0, 2).join(", ") || "qoida"));
