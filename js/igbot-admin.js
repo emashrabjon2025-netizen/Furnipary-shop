@@ -210,7 +210,7 @@ function closeRuleForm() {
 }
 
 // ---------- ChatPlace uslubidagi yon menyu ----------
-const SECS = { auto: "⚡ Avtomatizatsiyalar", kw: "🔤 Kalit so'zlar", savol: "❓ Savollar", hisobot: "📊 Hisobot", nomer: "📞 Nomerlar", ulanish: "🔌 Instagramga ulanish", jurnal: "📜 Jurnal", ai: "🧠 AI suhbat", panels: "👥 Bot panellari" };
+const SECS = { auto: "⚡ Avtomatizatsiyalar", kw: "🔤 Kalit so'zlar", savol: "❓ Savollar", hisobot: "📊 Hisobot", nomer: "📞 Nomerlar", videolar: "🎬 Videolar bo'yicha", ulanish: "🔌 Instagramga ulanish", jurnal: "📜 Jurnal", ai: "🧠 AI suhbat", panels: "👥 Bot panellari" };
 let sec = "auto";
 try {
   sec = SECS[localStorage.getItem("igxSec")] ? localStorage.getItem("igxSec") : "auto";
@@ -328,6 +328,7 @@ function renderPhones() {
   const q = phQ.toLowerCase();
   const list = convosAll.filter((c) => c.phone).filter((c) => !q || `${c.phone} ${c.username || ""} ${c.product || ""}`.toLowerCase().includes(q));
   $("#phCount").textContent = `· ${convosAll.filter((c) => c.phone).length} ta`;
+  renderVideoGroups();
   box.innerHTML = list.length
     ? list
         .map(
@@ -336,6 +337,39 @@ function renderPhones() {
         )
         .join("")
     : `<p class="muted small">${q ? "Topilmadi" : "Hali raqam yo'q"}</p>`;
+}
+// Videolar bo'yicha: har bir qoida (video/avtorizatsiya) alohida guruh, ichida o'sha videodan kelgan raqamlar
+function renderVideoGroups() {
+  const box = $("#igVideoGroups");
+  if (!box) return;
+  const withPhone = convosAll.filter((c) => c.phone);
+  const groups = new Map();
+  withPhone.forEach((c) => {
+    const r = rules.find((x) => x.id && x.id === c.ruleId);
+    const key = r ? r.id : "_";
+    if (!groups.has(key)) {
+      const kw = (r ? r.keywords || "" : "").split(",").map((x) => x.trim()).filter((x) => x && x !== "*").join(", ") || "har qanday izoh";
+      groups.set(key, { label: r ? [r.src, kw, r.product].filter(Boolean).join(" · ") : "Qoidasiz (boshqa)", items: [] });
+    }
+    groups.get(key).items.push(c);
+  });
+  const sorted = [...groups.values()].sort((a, b) => b.items.length - a.items.length);
+  $("#vidCount").textContent = `· ${withPhone.length} ta raqam, ${sorted.length} guruh`;
+  box.innerHTML = sorted.length
+    ? sorted
+        .map(
+          (g) =>
+            `<h3 style="margin:14px 0 6px;font-size:15px">🎬 ${esc(g.label)} <span class="pill">${g.items.length} ta</span></h3>` +
+            g.items
+              .sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0))
+              .map(
+                (c) => `<div class="ph-row"><div><b>${c.name ? esc(c.name) : c.username ? "@" + esc(c.username) : "Mijoz"}</b>${c.username ? ` <small class="muted">@${esc(c.username)}</small>` : ""}<br><small>${esc(c.address || "")}</small></div>
+          <div style="text-align:right"><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a><br><small>${when(c.lastAt)}</small></div></div>`
+              )
+              .join("")
+        )
+        .join("")
+    : `<p class="muted small">Hali raqam yo'q</p>`;
 }
 const clipTxt = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
 
