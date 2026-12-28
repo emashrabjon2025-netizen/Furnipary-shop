@@ -198,18 +198,26 @@ function renderLeads() {
   const open = leads.filter((l) => !["Sotildi", "Rad etdi"].includes(l.status));
   $("#nLeads").textContent = open.filter((l) => (l.status || "Yangi") === "Yangi").length || "";
   const list = leadFilter === "all" ? leads : leadFilter === "open" ? open : leads.filter((l) => l.status === leadFilter);
-  $("#leadList").innerHTML = list.length
-    ? list
-        .map((l) => {
-          const digits = String(l.phone || "").replace(/\D/g, "");
-          return `<div class="ig-row"><div>
+  // Guruhlash: manba + qoida (har bir video / avtorizatsiya alohida). Eski lidlarda manba yo'q.
+  const groups = new Map();
+  list.forEach((l) => {
+    const k = l.src || l.ruleName ? `${l.src || "Manba yo'q"} · ${l.ruleName || "Noma'lum qoida"}` : "Eski lidlar (manbasiz)";
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(l);
+  });
+  const row = (l) => {
+    const digits = String(l.phone || "").replace(/\D/g, "");
+    return `<div class="ig-row"><div>
             <b>${l.username ? "@" + esc(l.username) : "Mijoz"}</b> <a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>
             <span class="ct-links"><a class="icon-btn" href="tel:${esc(l.phone)}" title="Qo'ng'iroq">📞</a><a class="icon-btn" href="https://t.me/+${digits}" target="_blank" rel="noopener" title="Telegram">✈️</a></span>
             <div class="pills">${l.product ? `<span class="pill type">${esc(l.product)}</span>` : ""}</div>
-            <small class="muted">${esc(l.note || "")}</small>
+            <small class="muted">${esc(l.name ? l.name + (l.address ? ", " + l.address : "") : "")} ${esc(l.note || "")}</small>
             <div class="chips">${STATUSES.map((s) => `<button type="button" class="chip ${(l.status || "Yangi") === s ? "on" : ""}" data-lead="${l.id}" data-st="${esc(s)}">${esc(s)}</button>`).join("")}</div>
           </div><small class="muted">${when(l.at)}</small></div>`;
-        })
+  };
+  $("#leadList").innerHTML = list.length
+    ? [...groups]
+        .map(([k, items]) => `<h3 class="lead-group" style="margin:14px 0 6px;font-size:15px">${esc(k)} <span class="pill">${items.length}</span></h3>` + items.map(row).join(""))
         .join("")
     : `<p class="muted small">${leadFilter === "open" ? "Hozircha ochiq lid yo'q. Bot ulanib, yoqilgach mijozlar raqami shu yerga tushadi." : "Bu bo'limda lid yo'q."}</p>`;
 }
@@ -341,6 +349,7 @@ function bind() {
     const data = {
       keywords: f.keywords.value.trim(),
       product: f.product.value.trim(),
+      src: f.src.value.trim(),
       dm: f.dm.value.trim(),
       cardTitle: f.cardTitle.value.trim(),
       cardText: f.cardText.value.trim(),
@@ -388,6 +397,7 @@ function bind() {
       ["keywords", "product", "dm", "cardTitle", "cardText", "btn", "link"].forEach((k) => (f[k].value = r[k] || ""));
       f.gate.checked = !!r.gate;
       f.videoUrl.value = r.videoUrl || "";
+      f.src.value = r.src || "";
       setPreview(r.img || "", true);
       picker.fill(r);
       f.scrollIntoView({ behavior: "smooth", block: "center" });

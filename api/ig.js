@@ -718,6 +718,17 @@ function gateFor(rule, convo) {
 }
 
 // Mijoz ism/telefon/shahar yozdi: saqlaydi va videoni yuboradi. Qayta so'ramaydi.
+// Lid qayerdan kelgani: manba (YouTube, Mexanizm…) + qoida (kalit so'z · mahsulot)
+function leadTag(rule) {
+  const r = rule && rule.id ? rule : null;
+  const kw = r ? clip(r.keywords || "", 120).split(",").map((x) => x.trim()).filter((x) => x && x !== "*").join(", ") : "";
+  return {
+    src: r ? clip(r.src || "", 60) : "",
+    ruleId: r ? r.id : "",
+    ruleName: r ? (kw || "har qanday izoh") + (r.product ? " · " + clip(r.product, 80) : "") : "Noma'lum qoida",
+  };
+}
+
 async function gateReply(igId, sid, text, convo, ck, S, token, rules, bot) {
   const phone = findPhone(text);
   const rest = text.replace(/\+?\d[\d\s\-()]{6,}\d/g, " ").replace(/\s+/g, " ").trim();
@@ -732,11 +743,12 @@ async function gateReply(igId, sid, text, convo, ck, S, token, rules, bot) {
   const rule = rules.find((r) => r.id === convo.ruleId);
   const uname = convo.username || "";
   const product = convo.product || (rule && rule.product) || "";
+  const tag = leadTag(rule);
   if (bot !== "main") {
-    await create("igLeads", { bot, phone, username: uname, name, address, product, note: clip(convo.lastText || text, 300), status: "Yangi", day: today(), at: Date.now() });
+    await create("igLeads", { bot, phone, username: uname, name, address, product, ...tag, note: clip(convo.lastText || text, 300), status: "Yangi", day: today(), at: Date.now() });
   } else {
-    const r = await addLead({ name, phone, interest: product, source: "Instagram", instagram: uname, account: S.account, note: `Instagram bot · manzil: ${address}` });
-    await tg(`🤖 <b>@${esc(S.account)} bot</b> ma'lumot oldi: ${esc(name)} ${esc(phone)} · ${esc(address)}${product ? "\n🛏 " + esc(product) : ""}${r.repeat ? "\n🔁 qayta murojaat" : ""}`).catch(() => {});
+    const r = await addLead({ name, phone, interest: product, source: "Instagram", instagram: uname, account: S.account, note: `Instagram bot · manzil: ${address} · ${tag.src || "manba yo'q"}: ${tag.ruleName}` });
+    await tg(`🤖 <b>@${esc(S.account)} bot</b> ma'lumot oldi: ${esc(name)} ${esc(phone)} · ${esc(address)}${product ? "\n🛏 " + esc(product) : ""}\n📺 ${esc(tag.src || "manba yo'q")} · ${esc(tag.ruleName)}${r.repeat ? "\n🔁 qayta murojaat" : ""}`).catch(() => {});
   }
   await sheetSave({ sana: new Date().toLocaleString("uz-UZ", { timeZone: "Asia/Tashkent" }), ism: name, telefon: phone, manzil: address, instagram: uname ? "@" + uname : "", mahsulot: product, bot: bot === "main" ? "FURNIPART" : bot }, bot).catch((e) => log("xato", "Jadval: " + e.message, bot));
   await put("igConvos", ck, { bot, username: uname, phone, name, address, step: "done", lastText: clip(text, 300), lastAt: Date.now() });
@@ -799,11 +811,12 @@ async function onMessage(igId, m, S, token, rules) {
     if (convo && convo.phone === phone) return;
     const uname = (convo && convo.username) || (await username(sid, token));
     const product = (convo && convo.product) || (matchRule(text, rules) || {}).product || "";
+    const tag = leadTag(rules.find((r) => r.id && r.id === (convo && convo.ruleId)) || matchRule(text, rules));
     if (bot !== "main") {
       // Mijoz boti: lid faqat o'sha panelda (FURNIPART CRM'iga tushmaydi)
       const old = (await findBy("igLeads", "phone", phone).catch(() => [])).find((l) => l.bot === bot);
       if (old) await patch("igLeads", old.id, { status: "Yangi", note: clip(`${old.note || ""} · ${today()}: qayta murojaat`, 500) });
-      else await create("igLeads", { bot, phone, username: uname, product, note: clip(convo && convo.lastText ? convo.lastText : text, 300), status: "Yangi", day: today(), at: Date.now() });
+      else await create("igLeads", { bot, phone, username: uname, product, ...tag, note: clip(convo && convo.lastText ? convo.lastText : text, 300), status: "Yangi", day: today(), at: Date.now() });
       await sendDm(igId, sid, S.thanks, token).catch((e) => log("xato", "Rahmat xabari: " + e.message, bot));
       await put("igConvos", ck, { bot, username: uname, phone, step: "done", lastText: clip(text, 300), lastAt: Date.now() });
       return log("lid", `${uname ? "@" + uname : sid}: ${phone}${product ? " · " + product : ""}${old ? " (qayta)" : ""}`, bot);
@@ -815,11 +828,11 @@ async function onMessage(igId, m, S, token, rules) {
       source: "Instagram",
       instagram: uname,
       account: S.account,
-      note: `Instagram bot${convo && convo.lastText ? ": " + clip(convo.lastText, 150) : ""}`,
+      note: `Instagram bot${convo && convo.lastText ? ": " + clip(convo.lastText, 150) : ""} · ${tag.src || "manba yo'q"}: ${tag.ruleName}`,
     });
     await sendDm(igId, sid, S.thanks, token).catch((e) => log("xato", "Rahmat xabari: " + e.message, bot));
     await put("igConvos", ck, { bot, username: uname, phone, step: "done", leadId: r.id || "", lastText: clip(text, 300), lastAt: Date.now() });
-    await tg(`🤖 <b>@${esc(S.account)} bot</b> raqam oldi: ${esc(uname ? "@" + uname : "mijoz")} ${esc(phone)}${product ? "\n🛏 " + esc(product) : ""}${r.repeat ? "\n🔁 qayta murojaat" : ""}${r.operator ? "\n👤 " + esc(r.operator) : ""}`).catch(() => {});
+    await tg(`🤖 <b>@${esc(S.account)} bot</b> raqam oldi: ${esc(uname ? "@" + uname : "mijoz")} ${esc(phone)}${product ? "\n🛏 " + esc(product) : ""}\n📺 ${esc(tag.src || "manba yo'q")} · ${esc(tag.ruleName)}${r.repeat ? "\n🔁 qayta murojaat" : ""}${r.operator ? "\n👤 " + esc(r.operator) : ""}`).catch(() => {});
     return log("lid", `${uname ? "@" + uname : sid}: ${phone}${product ? " · " + product : ""} → CRM${r.operator ? " (" + r.operator + ")" : ""}`, bot);
   }
 

@@ -458,6 +458,7 @@ function bind() {
     const data = {
       keywords: f.keywords.value.trim(),
       product: f.product.value.trim(),
+      src: f.src.value.trim(),
       dm: f.dm.value.trim(),
       cardTitle: f.cardTitle.value.trim(),
       cardText: f.cardText.value.trim(),
@@ -602,6 +603,7 @@ function bind() {
       f.id.value = r.id;
       f.keywords.value = r.keywords || "";
       f.product.value = r.product || "";
+      f.src.value = r.src || "";
       f.dm.value = r.dm || "";
       f.cardTitle.value = r.cardTitle || "";
       f.cardText.value = r.cardText || "";
