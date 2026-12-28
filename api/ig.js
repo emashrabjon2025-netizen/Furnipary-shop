@@ -736,7 +736,7 @@ async function gateReply(igId, sid, text, convo, ck, S, token, rules, bot) {
   let name = "", address = "";
   if (parts.length >= 2) { name = parts[0]; address = parts.slice(1).join(", "); }
   else if (parts.length === 1) { const w = parts[0].split(" "); name = w[0]; address = w.slice(1).join(" "); }
-  if (!phone || name.length < 2 || address.length < 5) {
+  if (!phone || name.length < 2 || address.length < 3) {
     await sendDm(igId, sid, GATE_AGAIN, token).catch((e) => log("xato", "Gate qayta so'rash: " + e.message, bot));
     return true;
   }
