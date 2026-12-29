@@ -668,7 +668,8 @@
   "slot": "ertalab",
   "date": "2026-12-22",
   "sent_at": "2026-12-22T15:55+05:00",
-  "question": "🤔 Sizningcha, matrasni qanchada bir marta aylantirib (ag'darib) qo'yish kerak?"
+  "question": "🤔 Sizningcha, matrasni qanchada bir marta aylantirib (ag'darib) qo'yish kerak?",
+  "reported": "2026-12-29T16:50+05:00"
  },
  {
   "message_id": 15597,
@@ -739,5 +740,12 @@
   "date": "2026-12-29",
   "sent_at": "2026-12-29T01:41+05:00",
   "question": "🔧 Siz mebelchimisiz? Ishingizda eng ko'p qaysi muammo chiqadi?"
+ },
+ {
+  "message_id": 15667,
+  "slot": "ertalab",
+  "date": "2026-12-29",
+  "sent_at": "2026-12-29T16:50+05:00",
+  "question": "🧠 Sizningcha, asl Blum furnitura va arzon nusxaning farqi nimada?"
  }
 ]
