@@ -692,7 +692,8 @@
   "slot": "kunduz",
   "date": "2026-12-23",
   "sent_at": "2026-12-23T22:07+05:00",
-  "question": "🚪 Uyingizdagi shkaf eshiklari osilib yoki qiyshayib qolganmi?"
+  "question": "🚪 Uyingizdagi shkaf eshiklari osilib yoki qiyshayib qolganmi?",
+  "reported": "2026-12-30T22:31+05:00"
  },
  {
   "message_id": 15628,
@@ -763,5 +764,12 @@
   "date": "2026-12-30",
   "sent_at": "2026-12-30T16:26+05:00",
   "question": "🛋 Divan tanlashda siz uchun eng muhimi nima?"
+ },
+ {
+  "message_id": 15677,
+  "slot": "kunduz",
+  "date": "2026-12-30",
+  "sent_at": "2026-12-30T22:31+05:00",
+  "question": "📅 Yaqin 1 oyda siz uyingiz uchun nima olishni rejalashtiryapsiz?"
  }
 ]
