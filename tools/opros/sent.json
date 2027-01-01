@@ -785,5 +785,12 @@
   "date": "2026-12-31",
   "sent_at": "2026-12-31T22:45+05:00",
   "question": "👵 Ota-onangiz qanday matrasda uxlaydilar?"
+ },
+ {
+  "message_id": 15683,
+  "slot": "ertalab",
+  "date": "2027-01-01",
+  "sent_at": "2027-01-01T16:59+05:00",
+  "question": "🍳 Oshxonangizda sizni eng ko'p nima bezovta qiladi?"
  }
 ]
